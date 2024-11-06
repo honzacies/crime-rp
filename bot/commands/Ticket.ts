@@ -1,0 +1,89 @@
+import { ChatInputCommandInteraction, SlashCommandBuilder } from "discord.js"
+import { CloseTicket, OpenTicket } from "../utils/TicketHandler"
+
+export = {
+    SlashCommandBuilder: new SlashCommandBuilder()
+        .setName("ticket")
+        .setDescription(`Všechny příkazy kategorie "Tickets"`)
+        .addSubcommand(Subcommand => 
+            Subcommand
+                .setName("close")
+                .setDescription(`Uzavře ticket`)
+                .addStringOption(Option => 
+                    Option
+                        .setName("reason")
+                        .setDescription("Důvod uzavření ticketu")
+                        .setRequired(false)
+                        .setMinLength(5)
+                        .setMaxLength(150)
+                )
+        )
+        .addSubcommand(Subcommand => 
+            Subcommand
+                .setName("open")
+                .setDescription(`Otevře ticket`)
+                .addStringOption(Option => 
+                    Option
+                        .setName("reason")
+                        .setDescription("Důvod otevření ticketu")
+                        .setRequired(false)
+                        .setMinLength(5)
+                        .setMaxLength(150)
+                )
+        )
+        .addSubcommand(Subcommand => 
+            Subcommand
+                .setName("add-member")
+                .setDescription(`Přidá člena do ticketu`)
+                .addUserOption(Option =>
+                    Option
+                        .setName("member")
+                        .setDescription("@ membera, kterého mám přidat")
+                        .setRequired(true)
+                )
+                .addStringOption(Option => 
+                    Option
+                        .setName("reason")
+                        .setDescription("Důvod přidání člena do ticketu")
+                        .setRequired(false)
+                        .setMinLength(5)
+                        .setMaxLength(150)
+                )
+        )
+        .addSubcommand(Subcommand => 
+            Subcommand
+                .setName("remove-member")
+                .setDescription(`Odebere člena z ticketu`)
+                .addUserOption(Option =>
+                    Option
+                        .setName("member")
+                        .setDescription("@ membera, kterého mám odebrat")
+                        .setRequired(true)
+                )
+                .addStringOption(Option => 
+                    Option
+                        .setName("reason")
+                        .setDescription("Důvod odebrání člena z ticketu")
+                        .setRequired(false)
+                        .setMinLength(5)
+                        .setMaxLength(150)
+                )
+        ),
+    Category: "Tickets",
+    Callback: async (Interaction: ChatInputCommandInteraction) => {
+        const SubcommandName = Interaction.options.getSubcommand(true)
+
+        if(SubcommandName === "close") {
+            await CloseTicket(Interaction)
+        }
+        if(SubcommandName === "open") {
+            await OpenTicket(Interaction)
+        }
+        if(SubcommandName === "add-member") {
+
+        }
+        if(SubcommandName === "remove-member") {
+            
+        }
+    }
+}

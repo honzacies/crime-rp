@@ -1,0 +1,23 @@
+.container {
+    position: absolute;
+    top: 100%;
+    left: 0%;
+    width: 100%;
+    padding: 20px;
+    height: 550px;
+    background: #0d0d0d;
+}
+
+.middle {
+    position: relative;
+    padding-top: 20px;
+    left: 50%;
+    width: 60%;
+    height: calc(100% - 20px);
+    transform: translate(-50%);
+}
+
+.aboutUsText {
+    line-height: 1.5;
+    font-size: 16px;
+}

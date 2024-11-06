@@ -1,0 +1,127 @@
+.titleBar {
+    color: #e29797;
+    position: relative;
+    width: 60%;
+    border-radius: 16px;
+}
+
+.topLine {
+    background: #d4180b60;
+    width: 100%;
+    height: 30px;
+    padding: 5px;
+}
+
+.topLineBackground {
+    width: 100%;
+    position: relative;
+    top: 0;
+    left: 0;
+    height: fit-content;
+}
+
+.topLineServerStatus {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    width: 60%;
+    position: relative;
+    left: 50%;
+    transform: translate(-50%);
+}
+
+.titleBarBackground {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(20px);
+    width: 100%;
+    position: absolute;
+    border-top: 1px solid #1e1e1e;
+    border-bottom: 1px solid #1e1e1e;
+    box-sizing: 0 0 20px 5px #1e1e1e;
+}
+
+.titleBarBottom {
+    border-radius: 10px;
+    width: 100%;
+    height: 50px;
+}
+
+.titleBarContents {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+}
+
+.titleBarOptions {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    height: 75px;
+}
+
+.titleBarLogo {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 20px;
+    width: 100%;
+}
+
+.titleBarLogo div {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+}
+
+.titleBarLogoText {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.titlebarOption {
+    padding: 5px;
+    background: transparent;
+    color: white;
+    display: flex;
+    flex-direction: row;
+    gap: 5px;
+    align-items: center;
+    justify-content: center;
+    transition: 0.2s ease-in-out;
+    height: min-content;
+}
+
+.titlebarOption:hover {
+    color: #d4180b;
+    cursor: pointer;
+}
+
+.titlebarOption h1 {
+    font-size: 18px;
+    font-weight: 400;
+}
+
+.titleBarStats {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding-left: 20px
+}
+
+.titleBarBottomContents {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+    height: 100%;
+    padding: 0 10px;
+}
