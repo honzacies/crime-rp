@@ -13,8 +13,5 @@
             "Port" : 3306,
             "DatabaseName": "s6208_main"
         }
-    },
-    "BetaConfig" : {
-        "GuildMemberAddWelcomeChannel" : "1288913393419550771"
     }
 }

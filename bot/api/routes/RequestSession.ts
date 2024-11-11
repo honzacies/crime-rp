@@ -3,17 +3,39 @@ import {Express, ExpressServer} from "../classes/Server";
 import Session from "../classes/Session";
 import {randomBytes} from "node:crypto";
 
+const extractCookieValue = (cookieString: string, cookieName: string): string | null => {
+    const cookies = cookieString.split('; ');
+    for (const cookie of cookies) {
+        const [name, value] = cookie.split('=');
+        if (name === cookieName) {
+            return value;
+        }
+    }
+    return null;
+};
+
 const RequestSession = async () => {
     ExpressServer.post("/RequestSession", async (Request: Express.Request, Response: Express.Response) => {
-        if(!Request.body.token) {
-            Response.status(401)
+        const RequestCookie = Request.headers.cookie
+
+        // pokud neni request cookie
+        if(!RequestCookie) {
+            Response.status(400)
             return
         }
 
-        const UserData = await UserSchema.findOne({ "web.userAccessToken": Request.body.token })
+        // pokud neni UAT
+        if(!extractCookieValue(RequestCookie, "UAT")) {
+            Response.status(400)
+            return
+        }
+
+        // hledame uzivatele podle UAT
+        const UserData = await UserSchema.findOne({ "web.userAccessToken": extractCookieValue(RequestCookie, "UAT") })
+
         if(UserData) {
             const SessionToken = randomBytes(32).toString("hex")
-            new Session({
+            const NewSession = new Session({
                 OwnerId: UserData.userId,
                 DeviceInfo: {
                     Browser: Request.body.collectedData.browser,
@@ -28,8 +50,10 @@ const RequestSession = async () => {
                 FirstLoginTime: new Date(),
                 LatestLoginTime: new Date()
             }, false);
-            Response.send({ sessionToken: SessionToken })
+            NewSession.UpdateSessionInDatabase()
+            Response.status(200).send({ sessionToken: NewSession.SessionInfo.SessionToken })
         } else {
+            // uzivatel nebyl nalezen
             Response.status(401)
             return
         }

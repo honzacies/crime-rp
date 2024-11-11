@@ -13,6 +13,10 @@ export const Ticket = new mongoose.Schema({
         type: String,
         required: true
     },
+    ticketMembers: {
+        type: Array,
+        required: true
+    },
     createdAt: {
         type: Date,
         required: false,

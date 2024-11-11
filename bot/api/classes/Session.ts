@@ -40,7 +40,7 @@ export default class Session {
         ServerSessions.set(this.SessionId, this)
     }
 
-    HandleSessionLogin(WasTakenFromDB?: boolean) {
+    async HandleSessionLogin(WasTakenFromDB?: boolean) {
         this.ResetCounter()
 
         if(WasTakenFromDB) {
@@ -48,7 +48,7 @@ export default class Session {
             this.SessionInfo.Logins.push({ time: new Date() })
         }
 
-        this.UpdateSessionInDatabase();
+        await this.UpdateSessionInDatabase();
     }
 
     async UpdateSessionInDatabase() {

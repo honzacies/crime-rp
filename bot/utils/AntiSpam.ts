@@ -1,251 +1,171 @@
 import { EmbedBuilder, Message, OmitPartialGroupDMChannel } from "discord.js"
 import { Console, Discord } from "../Index"
-import Levenshtein from "fast-levenshtein"
-import moment from "moment"
 import { UserSchema } from "../database/UserSchemas"
+import { ConfigSchema } from "../database/ConfigSchema";
+const TicketSchema = require("../database/TicketSchema");
+import Levenshtein from "fast-levenshtein";
+import moment from "moment";
 
-interface AntiSpamConfig {
-    isEnabled: true,
-    maxSimilarityPercent: number,
-    maxFlagsBeforeMute: number,
-    muteReason: string
+interface AntiSpamMessage {
+    id: string,
+    content: string
 }
 
-export const AntiSpamConfig: AntiSpamConfig = {
-    isEnabled: true,
-    maxSimilarityPercent: 30,
-    maxFlagsBeforeMute: 5,
-    muteReason: "Spam"
+interface AntiSpamInfo {
+    userId: string,
+    lastMessage: string,
+    firstMessageId: string,
+    nextMessages: AntiSpamMessage[]
+    flagCount: number,
+    recentlySent: number,
+    time: number
 }
 
 export default async function AntiSpam(Message: OmitPartialGroupDMChannel<Message<boolean>>) {
-    const CurrentSpamInfo = Discord.AntiSpam.get(Message.author.id)
-    const CurrentMessage = Message.content
-    const PreviousMessage = CurrentSpamInfo?.lastMessage || ""
-
-    // vypocitame si podobnost
-    const Distance = Levenshtein.get(PreviousMessage, Message.content, { useCollator: true })
-    const MaxLength = Math.max(PreviousMessage.length, Message.content.length)
-    const Similarity = (1 - Distance / MaxLength) * 100
-
-    // pokud je zprava az moc podobna
-    if (Similarity >= AntiSpamConfig.maxSimilarityPercent) {
-        Discord.AntiSpam.delete(Message.author.id)
-        Discord.AntiSpam.set(Message.author.id, {
-            userId: Message.author.id,
-            lastMessage: Message.content,
-            firstMessageId: CurrentSpamInfo ? CurrentSpamInfo.firstMessageId : Message.id,
-            flagCount: CurrentSpamInfo ? CurrentSpamInfo.flagCount + 1 : 0,
-            nextMessages: CurrentSpamInfo ? [...CurrentSpamInfo.nextMessages, { id: Message.id, content: Message.content }] : [{ id: Message.id, content: Message.content }],
-            recentlySent: CurrentSpamInfo ? CurrentSpamInfo.recentlySent + 1 : 1,
-            time: 0
-        })
-
-        if (CurrentSpamInfo ? CurrentSpamInfo.flagCount : 1 >= 5) {
-            const NewAntiSpamInfo = Discord.AntiSpam.get(Message.author.id)
-
-            let TimeoutEmbed = new EmbedBuilder()
-                .setTitle(`Timeout`)
-                .setDescription(`Byl ti udělen timeout. Důvod: \`Spam\``)
-                .setColor(`Red`)
-                .setTimestamp()
-                .setFooter({ iconURL: Message.author.displayAvatarURL({ forceStatic: false }), text: `${Message.author.username} [${Message.author.id}]` })
-
-            Message.author.send({ embeds: [TimeoutEmbed] }).catch(e => {
-                if (e) return
-            })
-
-            try {
-                const ExpireDate = new Date()
-                const Messages = []
-
-                ExpireDate.setMinutes(ExpireDate.getMinutes() + 15)
-
-                Messages.push(NewAntiSpamInfo?.lastMessage)
-
-                if (NewAntiSpamInfo?.nextMessages) {
-                    Messages.push(NewAntiSpamInfo?.nextMessages)
-                }
-
-                const Punishment = {
-                    type: "Timeout",
-                    reason: "Spam",
-                    date: moment().format("DD/MM/YYYY HH:mm:ss"),
-                    expires: ExpireDate,
-                    messages: Messages
-                }
-
-                const User = await UserSchema.findOne({ userId: Message.author.id })
-
-                if (User) {
-                    await UserSchema.updateOne({
-                        userId: Message.author.id
-                    }, {
-                        $push: {
-                            'moderation.history': Punishment
-                        }
-                    })
-                } else {
-                    await UserSchema.updateOne({
-                        userId: Message.author.id
-                    }, {
-                        $push: {
-                            'moderation.history': Punishment
-                        }
-                    })
-                }
-            } catch (e) {
-                if (e) {
-                    Console.logDebug(`[MessageCreate -> antiGhostPing -> MongoDB] Chyba při zapisování trestu: ${e}`)
-                }
-            }
-
-            Message.member?.timeout(15 * 60 * 1000, AntiSpamConfig.muteReason).catch(e => {
-                if (e) return
-            })
-
-            if (NewAntiSpamInfo) {
-                const ToBeDeleted = [NewAntiSpamInfo.firstMessageId, ...NewAntiSpamInfo.nextMessages.map(message => message.id)]
-                Message.channel.messages.fetch(NewAntiSpamInfo?.firstMessageId).then((FetchedMessage) => {
-                    FetchedMessage.delete().catch(e => { if (e) return })
-                })
-
-                ToBeDeleted.forEach(NextMessage => {
-                    Message.channel.messages.fetch(NextMessage).then((FetchedMessage) => {
-                        FetchedMessage.delete().catch(e => { if (e) return })
-                    })
-                })
-
-                Discord.AntiSpam.delete(Message.author.id)
-            }
-        }
-        return
+    const ClientConfig = await ConfigSchema.findOne();
+    if (!ClientConfig) {
+        Console.logError(`[AntiSpam] Konfigurace nenalezena`);
+        return;
     }
 
+    const AntiSpamConfig = ClientConfig?.AntiSpam;
+    const CurrentSpamInfo = Discord.AntiSpam.get(Message.author.id);
+    const CurrentMessage = Message.content;
+    const PreviousMessage = CurrentSpamInfo?.lastMessage || "";
+
+    // pokud je disableInTickets a jedna se o ticket, tak ignorujeme
+    const Ticket = await TicketSchema.findOne({ channelId: Message.channel.id });
+    if (AntiSpamConfig?.disableInTickets && Ticket) {
+        return;
+    }
+
+    // pokud je v excludeChannels, tak ignorujeme
+    if (AntiSpamConfig?.excludeChannels?.includes(Message.channel.id)) {
+        return;
+    }
+
+    // pokud neni zapnut
+    if (!AntiSpamConfig?.isEnabled) {
+        return;
+    }
+
+    // pokud je zprava hodne podobna, zapise
+    const Similarity = CheckMessageSimilarity(PreviousMessage, CurrentMessage);
+    // @ts-ignore
+    if (Similarity >= AntiSpamConfig?.whenFlagSimilarity) {
+        await HandleSimilarMessage(Message, CurrentSpamInfo, AntiSpamConfig, CurrentMessage);
+        return;
+    }
+
+    // pokud je spam info, tak zkontroluje
     if (CurrentSpamInfo) {
-        const NewFlagCount = CurrentSpamInfo.flagCount + 1
-        const NewRecentlySent = CurrentSpamInfo.recentlySent + 1
-        const NewNextMessages = [...CurrentSpamInfo.nextMessages]
-        const FirstTime = CurrentSpamInfo.time
+        await UpdateSpamInfo(Message, CurrentSpamInfo, CurrentMessage);
+    }
+}
 
-        NewNextMessages.push({ id: Message.id, content: CurrentMessage })
+function CheckMessageSimilarity(PreviousMessage: string, CurrentMessage: string): number {
+    const Distance = Levenshtein.get(PreviousMessage, CurrentMessage, {useCollator: true});
+    const MaxLength = Math.max(PreviousMessage.length, CurrentMessage.length);
+    return (1 - Distance / MaxLength) * 100;
+}
 
-        Discord.AntiSpam.delete(Message.author.id)
-        Discord.AntiSpam.set(Message.author.id, {
-            userId: Message.author.id,
-            lastMessage: Message.content,
-            firstMessageId: CurrentSpamInfo.firstMessageId,
-            flagCount: NewFlagCount,
-            nextMessages: NewNextMessages,
-            recentlySent: NewRecentlySent,
-            time: CurrentSpamInfo.time
-        })
+async function HandleSimilarMessage(Message: OmitPartialGroupDMChannel<Message<boolean>>, CurrentSpamInfo: AntiSpamInfo | undefined, AntiSpamConfig: any, CurrentMessage: string) {
+    Discord.AntiSpam.delete(Message.author.id);
+    Discord.AntiSpam.set(Message.author.id, {
+        userId: Message.author.id,
+        lastMessage: CurrentMessage,
+        firstMessageId: CurrentSpamInfo ? CurrentSpamInfo.firstMessageId : Message.id,
+        flagCount: CurrentSpamInfo ? CurrentSpamInfo.flagCount + 1 : 1,
+        nextMessages: CurrentSpamInfo ? [...CurrentSpamInfo.nextMessages, {
+            id: Message.id,
+            content: CurrentMessage
+        }] : [{id: Message.id, content: CurrentMessage}],
+        recentlySent: CurrentSpamInfo ? CurrentSpamInfo.recentlySent + 1 : 1,
+        time: 0
+    });
 
-        Console.logDebug(`[MessageCreate -> AntiSpam] Aktualizuji záznam`)
+    if (CurrentSpamInfo && CurrentSpamInfo.flagCount >= 5) {
+        await IssueTimeout(Message, CurrentSpamInfo, AntiSpamConfig, "Spam");
+        Discord.AntiSpam.delete(Message.author.id);
+    }
+}
 
-        if (NewRecentlySent >= 5) {
-            const CurrentTimestamp = Message.createdTimestamp
-            const DifferenceSeconds = (CurrentTimestamp - FirstTime) / 1000
+async function UpdateSpamInfo(Message: OmitPartialGroupDMChannel<Message<boolean>>, CurrentSpamInfo: AntiSpamInfo | undefined, CurrentMessage: string) {
+    // @ts-ignore
+    const NewFlagCount = CurrentSpamInfo.flagCount + 1;
+    // @ts-ignore
+    const NewRecentlySent = CurrentSpamInfo.recentlySent + 1;
+    // @ts-ignore
+    const NewNextMessages = [...CurrentSpamInfo.nextMessages, {id: Message.id, content: CurrentMessage}];
 
-            if (DifferenceSeconds <= 8) {
-                Console.logDebug(`[MessageCreate -> AntiSpam] Uživatel odeslal ${NewRecentlySent} zpráv během 8s, dostává timeout`)
+    Discord.AntiSpam.delete(Message.author.id);
+    Discord.AntiSpam.set(Message.author.id, {
+        userId: Message.author.id,
+        lastMessage: CurrentMessage,
+        // @ts-ignore
+        firstMessageId: CurrentSpamInfo.firstMessageId,
+        flagCount: NewFlagCount,
+        nextMessages: NewNextMessages,
+        recentlySent: NewRecentlySent,
+        // @ts-ignore
+        time: CurrentSpamInfo.time,
+    });
 
-                let TimeoutEmbed = new EmbedBuilder()
-                    .setTitle(`Timeout`)
-                    .setDescription(`Byl ti udělen timeout. Důvod: \`Spam\``)
-                    .setColor(`Red`)
-                    .setTimestamp()
-                    .setFooter({ iconURL: Message.author.displayAvatarURL({ forceStatic: false }), text: `${Message.author.username} [${Message.author.id}]` })
-
-                Message.author.send({ embeds: [TimeoutEmbed] }).catch(e => {
-                    if (e) return
-                })
-
-                const Info = Discord.AntiSpam.get(Message.author.id)
-
-                Message.member?.timeout(15 * 60 * 1000, "Spam").catch(e => {
-                    if (e) return
-                })
-
-                if (Info) {
-                    try {
-                        Message.channel.messages.fetch(Info?.firstMessageId).then((FetchedMessage) => {
-                            FetchedMessage.delete().catch(e => { if (e) return })
-                        })
-                    } catch (e) {
-                        if (e) return
-                    }
-
-                    try {
-                        const ExpireDate = new Date()
-                        ExpireDate.setMinutes(ExpireDate.getMinutes() + 5)
-
-                        const Messages = []
-                        Messages.push(Info?.lastMessage)
-                        if (Info?.nextMessages) {
-                            Messages.push(Info?.nextMessages)
-                        }
-
-                        const Punishment = {
-                            type: "Timeout",
-                            reason: "Spam",
-                            date: moment().format("DD/MM/YYYY HH:mm:ss"),
-                            expires: ExpireDate,
-                            messages: Messages
-                        }
-
-                        const User = await UserSchema.findOne({ userId: Message.author.id })
-
-                        if (User) {
-                            await UserSchema.updateOne({
-                                userId: Message.author.id
-                            }, {
-                                $push: {
-                                    'moderation.history': Punishment
-                                }
-                            })
-                        } else {
-                            await UserSchema.updateOne({
-                                userId: Message.author.id
-                            }, {
-                                $push: {
-                                    'moderation.history': Punishment
-                                }
-                            })
-                        }
-                    } catch (e) {
-                        if (e) {
-                            Console.logDebug(`[MessageCreate -> antiGhostPing -> MongoDB] Chyba při zapisování trestu: ${e}`)
-                        }
-                    }
-
-                    Info.nextMessages.forEach((NextMessage) => {
-                        try {
-                            Message.channel.messages.fetch(NextMessage.id).then((FetchedMessage) => {
-                                FetchedMessage.delete().catch(e => { if (e) return })
-                            })
-                        } catch (e) {
-                            if (e) return
-                        }
-                    })
-
-                    try {
-                        Message.channel.messages.fetch({ limit: 10 }).then((FetchedMessages) => {
-                            FetchedMessages.forEach((FetchedMessage) => {
-                                try {
-                                    FetchedMessage.delete().catch(e => { if (e) return })
-                                } catch (e) {
-                                    if (e) return
-                                }
-                            })
-                        })
-                    } catch (e) {
-                        if (e) return
-                    }
-
-                    Discord.AntiSpam.delete(Message.author.id)
-                }
-            }
+    if (NewRecentlySent >= 5) {
+        const CurrentTimestamp = Message.createdTimestamp;
+        // @ts-ignore
+        const DifferenceSeconds = (CurrentTimestamp - CurrentSpamInfo.time) / 1000;
+        if (DifferenceSeconds <= 8) {
+            await IssueTimeout(Message, CurrentSpamInfo, {muteDurationMinutes: 15, MuteReason: "Spam"}, "Spam");
         }
+    }
+}
+
+async function IssueTimeout(Message: OmitPartialGroupDMChannel<Message<boolean>>, CurrentSpamInfo: AntiSpamInfo | undefined, AntiSpamConfig: any, Reason: string) {
+    const TimeoutDuration = AntiSpamConfig.muteDurationMinutes * 60 * 1000;
+
+    let TimeoutEmbed = new EmbedBuilder()
+        .setTitle(`Timeout`)
+        .setDescription(`Byl ti udělen timeout za \`Spam\`.`)
+        .setColor(`Red`)
+        .setTimestamp()
+        .setFooter({
+            iconURL: Message.author.displayAvatarURL({ forceStatic: false }),
+            text: `${Message.author.username} [${Message.author.id}]`
+        });
+
+    await Message.author.send({ embeds: [TimeoutEmbed] }).catch((e) => {
+        if (e) return;
+    });
+
+    try {
+        const ExpireDate = new Date();
+        ExpireDate.setMinutes(ExpireDate.getMinutes() + 15);
+
+        const Messages = [CurrentSpamInfo?.lastMessage, ...(CurrentSpamInfo?.nextMessages || [])];
+        const Punishment = {
+            type: "Timeout",
+            reason: Reason,
+            date: moment().format("DD/MM/YYYY HH:mm:ss"),
+            expires: ExpireDate,
+            messages: Messages
+        };
+
+        await UserSchema.updateOne({ userId: Message.author.id }, { $push: { 'moderation.history': Punishment } }, {upsert: true});
+    } catch (e) {
+        Console.logDebug(`[MessageCreate -> antiGhostPing -> MongoDB] Chyba: ${e}`);
+    }
+
+    Message.member?.timeout(TimeoutDuration, AntiSpamConfig.muteReason).catch((e: any) => {
+        if (e) return;
+    });
+
+    // @ts-ignore
+    const ToBeDeleted = [CurrentSpamInfo.firstMessageId, ...CurrentSpamInfo.nextMessages.map((msg: { id: any; }) => msg.id)];
+    for (const NextMessageId of ToBeDeleted) {
+        const FetchedMessage = await Message.channel.messages.fetch(NextMessageId);
+        await FetchedMessage.delete().catch((e: any) => {
+            if (e) return;
+        });
     }
 }

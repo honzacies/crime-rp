@@ -78,7 +78,6 @@ const RequestUserData = async () => {
         const UserData = await UserSchema.findOne({"web.userAccessToken": Request.body.token})
         if (UserData) {
             const GuildMember = Discord.guilds.cache.get(UserData.guildId)?.members.cache.get(UserData.userId)
-            const DiscordId = '624614621273128990'
 
             const JSON: JSONInterface = {
                 discord: {
@@ -109,7 +108,7 @@ const RequestUserData = async () => {
             }
 
             // sbirame postavy podle UserData.userId
-            const Characters = await SQL.query<RowDataPacket[]>('SELECT * FROM users WHERE discord = ?', [DiscordId])
+            const Characters = await SQL.query<RowDataPacket[]>('SELECT * FROM users WHERE discord = ?', [UserData.userId])
             if (Array.isArray(Characters) && Characters.length > 0) {
                 const UserCharacterList = Characters as unknown as Character[]
                 const CharacterMap = UserCharacterList.map((CharacterInfo: Character) => ({

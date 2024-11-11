@@ -1,5 +1,5 @@
 import { ChatInputCommandInteraction, SlashCommandBuilder } from "discord.js"
-import { CloseTicket, OpenTicket } from "../utils/TicketHandler"
+import {AddMemberToTicket, CloseTicket, OpenTicket, RemoveMemberFromTicket} from "../utils/TicketHandler"
 
 export = {
     SlashCommandBuilder: new SlashCommandBuilder()
@@ -80,10 +80,16 @@ export = {
             await OpenTicket(Interaction)
         }
         if(SubcommandName === "add-member") {
+            const SubcommandMember = Interaction.options.getUser("member", true)
+            const SubcommandReason = Interaction.options.getString("reason", false)
 
+            await AddMemberToTicket(Interaction, SubcommandMember, SubcommandReason)
         }
         if(SubcommandName === "remove-member") {
-            
+            const SubcommandMember = Interaction.options.getUser("member", true)
+            const SubcommandReason = Interaction.options.getString("reason", false)
+
+            await RemoveMemberFromTicket(Interaction, SubcommandMember, SubcommandReason)
         }
     }
 }

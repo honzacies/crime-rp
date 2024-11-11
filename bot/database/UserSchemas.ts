@@ -194,6 +194,24 @@ export const User = new mongoose.Schema({
         userAccessToken: {
             type: String,
             required: false
+        },
+        permissions: {
+            viewClientSettings: {
+                type: Boolean,
+                required: false
+            },
+            viewDiscordMembers: {
+                type: Boolean,
+                required: false
+            },
+            viewClientConfiguration: {
+                type: Boolean,
+                required: false
+            },
+            grantAllPermissions: {
+                type: Boolean,
+                required: false
+            }
         }
     }
 })

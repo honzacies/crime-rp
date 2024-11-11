@@ -14,7 +14,7 @@ interface AntiSpamMessage {
     content: string
 }
 
-interface AntiSpamInfo {
+export interface AntiSpamInfo {
     userId: string,
     lastMessage: string,
     firstMessageId: string,

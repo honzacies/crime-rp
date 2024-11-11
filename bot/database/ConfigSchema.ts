@@ -3,13 +3,12 @@ import mongoose from "mongoose";
 export const Config = new mongoose.Schema({
     AntiGhostPing: {
         isEnabled: { type: Boolean, required: false },
-        whenFlag: { type: Number, required: false },
         whenFlagUserMentions: { type: Number, required: false },
-        flagRemovedMessages: { type: Boolean, required: false },
+        whenFlagAtLeastMentions: { type: Number, required: false },
         muteUser: { type: Boolean, required: false },
         whenMute: { type: Number, required: false },
         muteReason: { type: String, required: false },
-        muteDurationMinutes: { type: Boolean, required: false },
+        muteDurationMinutes: { type: Number, required: false },
         sendUserEmbed: {
             send: { type: Boolean, required: false },
             content: {
@@ -28,8 +27,8 @@ export const Config = new mongoose.Schema({
         isEnabled: { type: Boolean, required: false },
         muteUser: { type: Boolean, required: false },
         deleteMessage: { type: Boolean, required: false },
-        inviteCheckRegex: { type: RegExp, required: false },
-        urlCheckRegex: { type: RegExp, required: false },
+        inviteCheckRegex: { type: String, required: false },
+        urlCheckRegex: { type: String, required: false },
         flagOnlyInvites: { type: Boolean, required: false },
         flagAllLinks: { type: Boolean, required: false },
         whenMute: { type: Number, required: false },
@@ -39,13 +38,47 @@ export const Config = new mongoose.Schema({
     },
     AntiSpam: {
         isEnabled: { type: Boolean, required: false },
-        antiFlood: { type: Boolean, required: false },
         whenFlagSimilarity: { type: Number, required: false },
-        whenMute: { type: Boolean, required: false },
+        muteUser: { type: Boolean, required: false },
+        whenMute: { type: Number, required: false },
         muteReason: { type: String, required: false },
-        sendUserEmbed: {
-            send: { type: Boolean, required: false },
-            content: {
+        mutedMessage: {
+            classic: {
+                send: { type: Boolean, required: false },
+                content: { type: String, required: false }
+            },
+            embed: {
+                send: { type: Boolean, required: false },
+                content: {
+                    title: { type: String, required: false },
+                    description: { type: String, required: false },
+                    color: { type: String, required: false },
+                    timestamp: { type: Boolean, required: false },
+                    footer: {
+                        text: { type: String, required: false },
+                        iconUrl: { type: String, required: false }
+                    }
+                }
+            }
+        },
+        muteDurationMinutes: { type: Number, required: false },
+        disableInTickets: { type: Boolean, required: false },
+        excludeChannels: { type: Array, required: false }
+    },
+    BoostHandler: {
+        isEnabled: { type: Boolean, required: false },
+        handleNewBoosts: { type: Boolean, required: false },
+        handleRemovedBoosts: { type: Boolean, required: false },
+        sendNewBoostMessage: { type: Boolean, required: false },
+        sendRemovedBoostMessage: { type: Boolean, required: false },
+        boostRoleId: { type: String, required: false },
+        boostChannelId: { type: String, required: false },
+        boostAddedMessage: {
+            classic: {
+                send: { type: Boolean, required: false },
+                content: { type: String, required: false }
+            },
+            embed: {
                 title: { type: String, required: false },
                 description: { type: String, required: false },
                 color: { type: String, required: false },
@@ -56,22 +89,20 @@ export const Config = new mongoose.Schema({
                 }
             }
         },
-        excludeChannels: { type: Array, required: false }
-    },
-    BoostHandler: {
-        isEnabled: { type: Boolean, required: false },
-        handleNewBoosts: { type: Boolean, required: false },
-        handleRemovedBoosts: { type: Boolean, required: false },
-        boostRoleId: { type: String, required: false },
-        boostChannelId: { type: String, required: false },
-        boostAddedEmbed: {
-            title: { type: String, required: false },
-            description: { type: String, required: false },
-            color: { type: String, required: false },
-            timestamp: { type: Boolean, required: false },
-            footer: {
-                text: { type: String, required: false },
-                iconUrl: { type: String, required: false }
+        boostRemovedMessage: {
+            classic: {
+                send: { type: Boolean, required: false },
+                content: { type: String, required: false }
+            },
+            embed: {
+                title: { type: String, required: false },
+                description: { type: String, required: false },
+                color: { type: String, required: false },
+                timestamp: { type: Boolean, required: false },
+                footer: {
+                    text: { type: String, required: false },
+                    iconUrl: { type: String, required: false }
+                }
             }
         }
     },
@@ -80,6 +111,8 @@ export const Config = new mongoose.Schema({
         channelId: { type: String, required: false },
         correctEmoji: { type: String, required: false },
         wrongEmoji: { type: String, required: false },
+        reactToWrongNumber: { type: Boolean, required: false },
+        reactToCorrectNumber: { type: Boolean, required: false },
         wrongNumberMessage: {
             classic: {
                 send: { type: Boolean, required: false },
@@ -107,10 +140,11 @@ export const Config = new mongoose.Schema({
         tvorbaTicketuModal: {
             title: { type: String, required: false },
             label: { type: String, required: false },
-            style: { type: Enumerator, required: false },
+            style: { type: Number, required: false },
             minLength: { type: Number, required: false },
             maxLength: { type: Number, required: false },
         },
+        currentTicketIndex: { type: Number, required: false },
         ticketCategoryId: { type: String, required: false },
         supportRoles: { type: Array, required: false },
         ticketChannelName: { type: String, required: false },
@@ -131,15 +165,37 @@ export const Config = new mongoose.Schema({
                 }
             }
         },
-        validCategories: {
-            
-        }
+        validCategories: [
+            { name: { type: String, required: false }, id: { type: String, required: false } }
+        ]
     },
     VoicePlayer: {
-
+        isEnabled: { type: Boolean, required: false },
+        joinChannelId: { type: String, required: false }
     },
-    Leveling: {
-
+    Welcomer: {
+        isEnabled: { type: Boolean, required: false },
+        sendWelcomeMessage: { type: Boolean, required: false },
+        welcomeMessageChannel: { type: String, required: false },
+        sendLeaveMessage: { type: Boolean, required: false },
+        leaveMessageChannel: { type: String, required: false },
+        joinMessage: {
+            classic: {
+                send: { type: Boolean, required: false },
+                content: { type: String, required: false }
+            },
+            embed: {
+                send: { type: Boolean, required: false },
+                title: { type: String, required: false },
+                description: { type: String, required: false },
+                color: { type: String, required: false },
+                timestamp: { type: Boolean, required: false },
+                footer: {
+                    text: { type: String, required: false },
+                    iconUrl: { type: String, required: false }
+                }
+            }
+        }
     }
 })
 

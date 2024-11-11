@@ -1,11 +1,23 @@
-import { Message, OmitPartialGroupDMChannel, TextChannel } from "discord.js";
+import {EmbedBuilder, Message, OmitPartialGroupDMChannel, TextChannel} from "discord.js";
 import * as math from "mathjs"
 import { UpdateCounting, GetLastCountingStats } from "../events/MessageCreate";
-
-const CorrectEmoji = '<:fajfka:1291771068935311453>'
-const WrongEmoji = '<:krizek:1291771082159816866>'
+import {ConfigSchema} from "../database/ConfigSchema";
+import { Console } from "../Index";
 
 export default async function Counting(Message: OmitPartialGroupDMChannel<Message<boolean>>) {
+    const ClientConfig = await ConfigSchema.findOne();
+
+    if(!ClientConfig) {
+        Console.logError(`[Counting] Konfigurace nenalezena`);
+        return;
+    }
+
+    const CountingConfig = ClientConfig?.Counting
+
+    if(!CountingConfig?.isEnabled) {
+        return
+    }
+
     const isNumber = EvaluateExpression(Message.content)
     const LastCountingStats = GetLastCountingStats()
 
@@ -16,10 +28,33 @@ export default async function Counting(Message: OmitPartialGroupDMChannel<Messag
 
     if(isNumber === LastCountingStats.CountingCurrentCount) {
         UpdateCounting(LastCountingStats.CountingCurrentCount + 1, Message.author.id)
-        await Message.react(CorrectEmoji)
+        if(CountingConfig?.reactToCorrectNumber && CountingConfig?.correctEmoji) {
+            await Message.react(CountingConfig?.correctEmoji)
+        }
     } else {
-        await Message.react(WrongEmoji)
-        await Message.channel.send(`Špatné číslo! Začínáme znova od 1.`)
+        if(CountingConfig?.reactToWrongNumber && CountingConfig?.wrongEmoji) {
+            await Message.react(CountingConfig?.wrongEmoji)
+        }
+        if (CountingConfig?.wrongNumberMessage?.classic?.send !== true) {
+            if (CountingConfig?.wrongNumberMessage?.embed?.send === true) {
+                const EmbedColor = CountingConfig?.wrongNumberMessage?.embed?.color || "000000"
+
+                let WrongNumberEmbed = new EmbedBuilder()
+                    .setTitle(CountingConfig?.wrongNumberMessage?.embed?.title || "")
+                    .setDescription(CountingConfig?.wrongNumberMessage?.embed?.description || "")
+                    .setColor(`#${EmbedColor}`)
+
+                if(CountingConfig?.wrongNumberMessage?.embed?.timestamp === true) {
+                    WrongNumberEmbed.setTimestamp()
+                }
+
+                Message.channel.send({ embeds: [WrongNumberEmbed] })
+            }
+        } else {
+            if(CountingConfig?.wrongNumberMessage?.classic?.content) {
+                await Message.channel.send(CountingConfig?.wrongNumberMessage?.classic?.content)
+            }
+        }
         UpdateCounting(1, "")
     }
 }

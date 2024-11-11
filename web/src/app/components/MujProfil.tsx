@@ -97,6 +97,7 @@ export default class MujProfil extends React.Component {
         this.state = {
             isLoaded: false,
             apiResponse: {
+                // @ts-ignore
                 discord: {
                     avatar: "",
                     displayName: "",
@@ -275,6 +276,7 @@ export default class MujProfil extends React.Component {
                                                     justifyContent: "center",
                                                     alignItems: "center",
                                                     background:
+                                                    // @ts-ignore
                                                         colors[this.state.apiResponse.discord.userStatus.status],
                                                 }}
                                             ></div> : ""}
@@ -378,6 +380,7 @@ export default class MujProfil extends React.Component {
                                                     fontSize: "16px",
                                                 }}
                                             >
+                                                // @ts-ignore
                                                 {this.state.apiResponse.discord.userStatus.activities[0] ? activityTypes[
                                                         this.state.apiResponse.discord.userStatus
                                                             .activities[0].type

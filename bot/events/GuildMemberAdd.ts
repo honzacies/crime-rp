@@ -1,30 +1,83 @@
 import { EmbedBuilder, TextChannel, User, GuildMember } from "discord.js";
 import { Console, Discord, Config } from "../Index";
+import {ConfigSchema} from "../database/ConfigSchema";
 
 export default () => {
     Console.logDebug("[Event] GuildMemberAdd event byl načten");
 
     Discord.on("guildMemberAdd", async (GuildMember: GuildMember) => {
-        const WelcomeChannel = GuildMember.guild.channels.cache.get(Config.BetaConfig.GuildMemberAddWelcomeChannel) as TextChannel;
+        function replacePlaceholders(message: string) {
+            const replacements: { [key: string]: any } = {
+                "{CurrentGuildName}" : GuildMember.guild.name,
+                "{CurrentGuildId}" : GuildMember.guild.id,
+                "{CurrentGuildMemberCount}" : GuildMember.guild.memberCount,
+                "{CurrentGuildIconUrl}" : GuildMember.guild.iconURL({ forceStatic: true, extension: "webp" }) || null,
+                "{CurrentGuildOwnerMention}" : `<@${GuildMember.guild.ownerId}>`,
+                "{CurrentGuildOwnerId}" : GuildMember.guild.ownerId,
+                "{NewMemberMention}" : `<@${GuildMember.user.id}>`,
+                "{NewMemberId}" : GuildMember.user.id,
+                "{NewMemberUsername}" : GuildMember.user.username,
+                "{NewMemberDisplayName}" : GuildMember.displayName,
+            }
 
-        if (!WelcomeChannel) {
-            Console.logError("[GuildMemberAdd] Welcome channel not found");
-            return;
+            return message.replace(/{(.*?)}/g, (match) => {
+                return replacements[match] || match;
+            });
         }
 
-        const NewInvites = await GuildMember.guild.invites.fetch();
+        const ClientConfig = await ConfigSchema.findOne()
 
-        const FoundInvites = NewInvites.map(Invite => ({
-            uses: Invite.uses ? Invite.uses : 0,
-            code: Invite.code,
-            inviter: Invite.inviter
-        }))
+        if(!ClientConfig) {
+            Console.logError("[GuildMemberAdd] Nenalezena konfigurace");
+            return
+        }
 
-        const UsedInvite = FoundInvites.filter(Invite => {
-            return Invite.uses > Number(NewInvites.get(Invite.code)?.uses || 0)
-        })
+        const WelcomerConfig = ClientConfig?.Welcomer
 
-        await SendWelcomeMessage(GuildMember, UsedInvite[0], WelcomeChannel);
+        // @ts-ignore
+        if(ClientConfig && WelcomerConfig.isEnabled === true) {
+            const WelcomeChannel = GuildMember.guild.channels.cache.get(WelcomerConfig?.welcomeMessageChannel || "") as TextChannel;
+
+            if (!WelcomeChannel) {
+                Console.logError("[GuildMemberAdd] Welcome kanál nenalezen");
+                return;
+            }
+
+            const NewInvites = await GuildMember.guild.invites.fetch();
+
+            const FoundInvites = NewInvites.map(Invite => ({
+                uses: Invite.uses ? Invite.uses : 0,
+                code: Invite.code,
+                inviter: Invite.inviter
+            }))
+
+            const UsedInvite = FoundInvites.filter(Invite => {
+                return Invite.uses > Number(NewInvites.get(Invite.code)?.uses || 0)
+            })
+
+            if(ClientConfig?.Welcomer?.sendWelcomeMessage) {
+                console.log(ClientConfig?.Welcomer)
+
+                if(ClientConfig?.Welcomer?.joinMessage?.classic?.send === true) {
+                    await WelcomeChannel.send({ content: replacePlaceholders(ClientConfig?.Welcomer?.joinMessage?.classic?.content || "") })
+                } else {
+                    const WelcomeEmbed = new EmbedBuilder()
+                        .setTitle(replacePlaceholders(WelcomerConfig?.joinMessage?.embed?.title || ""))
+                        .setDescription(replacePlaceholders(WelcomerConfig?.joinMessage?.embed?.description || ""))
+                        .setColor(`#${WelcomerConfig?.joinMessage?.embed?.color}`)
+                        .setFooter({ text: replacePlaceholders(WelcomerConfig?.joinMessage?.embed?.footer?.text || ""), iconURL: replacePlaceholders(`${WelcomerConfig?.joinMessage?.embed?.footer?.iconUrl}`) || undefined })
+
+                    if(WelcomerConfig?.joinMessage?.embed?.timestamp === true) {
+                        WelcomeEmbed.setTimestamp()
+                    }
+
+                    if (GuildMember.user.bannerURL({ forceStatic: false })) WelcomeEmbed.setImage(GuildMember.user.bannerURL({ forceStatic: false }) || null)
+                    if (GuildMember.user.displayAvatarURL({ forceStatic: false })) WelcomeEmbed.setThumbnail(GuildMember.user.displayAvatarURL({ forceStatic: false }) || null)
+
+                    await WelcomeChannel.send({embeds: [WelcomeEmbed], content: `<@${GuildMember.user.id}>`})
+                }
+            }
+        }
     });
 };
 
@@ -33,19 +86,3 @@ interface Invite {
     code: string,
     inviter: User | null
 }
-
-async function SendWelcomeMessage(GuildMember: GuildMember, _UsedInvite: Invite | undefined, WelcomeChannel: TextChannel) {
-    const WelcomeEmbed = new EmbedBuilder()
-        .setTitle(`Hráč #${GuildMember.guild.memberCount}`)
-        .setDescription([
-            `Vítejte na serveru **Crime RolePlay**, ${GuildMember.user.username}!`,
-            `Doporučujeme ti, aby sis přečetl pravidla.`,
-        ].join("\n"))
-        .setColor("#d4180b")
-        .setFooter({ text: "Crime RolePlay", iconURL: GuildMember.guild.iconURL({ forceStatic: false }) || undefined })
-
-    if (GuildMember.user.bannerURL({ forceStatic: false })) WelcomeEmbed.setImage(GuildMember.user.bannerURL({ forceStatic: false }) || null)
-    if (GuildMember.user.displayAvatarURL({ forceStatic: false })) WelcomeEmbed.setThumbnail(GuildMember.user.displayAvatarURL({ forceStatic: false }) || null)
-
-    await WelcomeChannel.send({embeds: [WelcomeEmbed], content: `<@${GuildMember.user.id}>`})
- }

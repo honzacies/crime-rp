@@ -1,6 +1,22 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonInteraction, ButtonStyle, CategoryChannel, ChatInputCommandInteraction, EmbedBuilder, ModalBuilder, ModalSubmitInteraction, StringSelectMenuInteraction, TextChannel, TextInputBuilder, TextInputStyle } from "discord.js"
+import {
+    ActionRowBuilder,
+    ButtonBuilder,
+    ButtonInteraction,
+    ButtonStyle,
+    CategoryChannel,
+    ChatInputCommandInteraction,
+    EmbedBuilder,
+    ModalBuilder,
+    ModalSubmitInteraction,
+    StringSelectMenuInteraction,
+    TextChannel,
+    TextInputBuilder,
+    TextInputStyle,
+    User
+} from "discord.js"
 import { TicketSchema } from "../database/TicketSchema"
 import { Console } from "../Index"
+import {ConfigSchema} from "../database/ConfigSchema";
 
 interface TicketRequestData {
     userId: string,
@@ -21,37 +37,61 @@ const ValidCategories: any = {
 }
 
 export async function ThrowQuestionModal(SelectMenuInteraction: StringSelectMenuInteraction) {
-    const Modal = new ModalBuilder()
-        .setCustomId(`TicketQuestionModal`)
-        .setTitle(`Tvorba Ticketu`)
+    const ClientConfig = await ConfigSchema.findOne()
 
-    const QuestionInput = new TextInputBuilder()
-        .setCustomId(`TicketQuestionInput`)
-        .setLabel(`Co potřebuješ?`)
-        .setStyle(TextInputStyle.Paragraph)
-        .setMaxLength(200)
-        .setMinLength(10)
-        .setRequired(true)
+    if(!ClientConfig) {
+        Console.logError("[TicketHandler -> ThrowQuestionModal] Konfigurace nenalezena")
+        return
+    }
 
-    const Row = new ActionRowBuilder<TextInputBuilder>()
-    Row.addComponents(QuestionInput)
+    const QuestionModalConfig = ClientConfig?.Tickets?.tvorbaTicketuModal
 
-    Modal.addComponents(Row)
+    if(QuestionModalConfig && QuestionModalConfig?.title && QuestionModalConfig?.label) {
+        const Modal = new ModalBuilder()
+            .setCustomId(`TicketQuestionModal`)
+            .setTitle(QuestionModalConfig?.title)
 
-    await SelectMenuInteraction.showModal(Modal)
+        const QuestionInput = new TextInputBuilder()
+            .setCustomId(`TicketQuestionInput`)
+            .setLabel(QuestionModalConfig?.label)
+            .setStyle(QuestionModalConfig?.style || TextInputStyle.Paragraph)
+            .setMaxLength(QuestionModalConfig?.maxLength || 0)
+            .setMinLength(QuestionModalConfig?.minLength || 0)
+            .setRequired(true)
+
+        const Row = new ActionRowBuilder<TextInputBuilder>()
+        Row.addComponents(QuestionInput)
+
+        Modal.addComponents(Row)
+
+        await SelectMenuInteraction.showModal(Modal)
+    }
 }
 
 export async function CreateTicket(SelectMenuInteraction: StringSelectMenuInteraction, Response: string, TicketRequest: TicketRequestData | undefined, ModalInteraction: ModalSubmitInteraction) {
-    const Category = TicketRequest?.category || "N/A"
-    const TicketCategory = SelectMenuInteraction.guild?.channels.cache.get("1295371087412068504") as CategoryChannel
+    const ClientConfig = await ConfigSchema.findOne()
 
-    const SupportRoles: string[] = []
-    const TicketId = Number(0) + 1
+    if(!ClientConfig) {
+        Console.logError("[TicketHandler -> CreateTicket] Konfigurace nenalezena")
+        return
+    }
+
+    const TicketsConfig = ClientConfig?.Tickets
+
+    if(!TicketsConfig || !TicketsConfig?.ticketCategoryId || !TicketsConfig?.supportRoles) {
+        Console.logError("[TicketHandler -> CreateTicket] Konfigurace nenalezena")
+        return
+    }
+
+    const Category = TicketRequest?.category || "N/A"
+    const TicketCategory = SelectMenuInteraction.guild?.channels.cache.get(TicketsConfig?.ticketCategoryId) as CategoryChannel
+
+    const TicketId = Number(TicketsConfig?.currentTicketIndex || 0) + 1
 
     const PermissionOverwrites: any = []
 
-    if (SupportRoles.length > 0) {
-        SupportRoles.forEach((SupportRoleId) => {
+    if (TicketsConfig?.supportRoles.length > 0) {
+        TicketsConfig?.supportRoles?.forEach((SupportRoleId) => {
             const SupportRole = SelectMenuInteraction.guild?.roles.cache.get(SupportRoleId)
 
             if (SupportRole) {
@@ -87,7 +127,8 @@ export async function CreateTicket(SelectMenuInteraction: StringSelectMenuIntera
             isDeleted: false,
             isOpened: true,
             category: TicketRequest?.category || "N/A",
-            response: Response
+            response: Response,
+            ticketMembers: [SelectMenuInteraction.user.id]
         }
 
         await TicketSchema.create(TicketData)
@@ -239,5 +280,67 @@ export async function OpenTicket(Interaction: ButtonInteraction | ChatInputComma
         await TicketSchema.findOneAndUpdate({ channelId: Interaction.channelId }, { isClosed: false, isOpened: true })
     } else {
         return
+    }
+}
+
+export async function AddMemberToTicket(Interaction: ButtonInteraction | ChatInputCommandInteraction, SubcommandMember: User, SubcommandReason: string | null) {
+    const TicketChannel = Interaction.channel as TextChannel
+
+    try {
+        await TicketChannel.permissionOverwrites.edit(SubcommandMember.id, {
+            ViewChannel: true,
+            ReadMessageHistory: true,
+            SendMessages: true
+        });
+
+        await TicketSchema.findOneAndUpdate(
+            {channelId: Interaction.channelId},
+            {$addToSet: {ticketMembers: SubcommandMember.id}}
+        );
+
+        const AddMemberEmbed = new EmbedBuilder()
+            .setTitle(`Member Added`)
+            .setDescription(`Uživatel <@${SubcommandMember.id}> byl přidán do ticketu.\nDůvod: ${SubcommandReason || "N/A"}`)
+            .setColor("#d4180b")
+            .setTimestamp();
+
+        await TicketChannel.send({embeds: [AddMemberEmbed]});
+
+        await Interaction.reply({
+            content: `Uživatel <@${SubcommandMember.id}> byl přidán do ticketu.`,
+            ephemeral: true
+        });
+    } catch (error) {
+        Console.logError(`${error}`)
+        await Interaction.reply({content: `Nastala chyba při přidávání uživatele do ticketu.`, ephemeral: true});
+    }
+}
+
+export async function RemoveMemberFromTicket(Interaction: ButtonInteraction | ChatInputCommandInteraction, SubcommandMember: User, SubcommandReason: string | null) {
+    try {
+        const TicketChannel = Interaction.channel as TextChannel;
+
+        await TicketChannel.permissionOverwrites.delete(SubcommandMember.id);
+
+        await TicketSchema.findOneAndUpdate(
+            {channelId: Interaction.channelId},
+            {$pull: {ticketMembers: SubcommandMember.id}}
+        );
+        
+        const RemoveMemberEmbed = new EmbedBuilder()
+            .setTitle(`Member Removed`)
+            .setDescription(`Uživatel <@${SubcommandMember.id}> byl odebrán z ticketu.\nDůvod: ${SubcommandReason || "N/A"}`)
+            .setColor("#d4180b")
+            .setTimestamp();
+
+        await TicketChannel.send({embeds: [RemoveMemberEmbed]});
+
+        await Interaction.reply({
+            content: `Uživatel <@${SubcommandMember.id}> byl odebrán z ticketu.`,
+            ephemeral: true
+        });
+    } catch (error) {
+        Console.logError(`${error}`);
+        await Interaction.reply({content: `Nastala chyba při odebírání uživatele z ticketu.`, ephemeral: true});
     }
 }

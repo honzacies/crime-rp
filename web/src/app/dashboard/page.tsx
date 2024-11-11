@@ -1,40 +1,17 @@
 "use client"
+import DashboardPage from "@/app/dashboard/pages/DashboardPage";
 
-import {CircularProgress} from "@mui/material";
-import {useEffect} from "react";
-import axios from "axios";
-import getCookie from "@/app/utils/CookieManager";
-import Bowser from "bowser";
+import {Inter} from "next/font/google";
+const inter = Inter({
+    subsets: ["latin"],
+    weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
+});
 
-export default function DashboardPage() {
-    // @ts-ignore
-    useEffect(() => {
-        if (getCookie("UAT") === null) {
-            return location.href = "/"
-        }
-
-        const UA = navigator.userAgent
-        const b = Bowser.getParser(UA)
-        const p = b.getPlatform()
-        const o = b.getOS()
-        const a = b.getBrowser()
-
-        axios.post("/api/RequestSession", {
-            d: `${p.type}`,
-            o: `${o.name} ${o.version}`,
-            b: `${a.name} ${a.version}`
-        }, {}).then((ApiResponse) => {
-            console.log(ApiResponse.data)
-        })
-            .catch((err) => {
-                console.log(err)
-            })
-    })
-
+export default function handler() {
     return (
-        <div>
-            <CircularProgress sx={{position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)"}}
-                              color="inherit"></CircularProgress>
-        </div>
+        <DashboardPage/>
     )
 }
+
+
+

@@ -22,6 +22,10 @@ import RequestMyProfile from "./api/routes/RequestMyProfile";
 import SQL from "./api/classes/SQL";
 import RequestSession from "./api/routes/RequestSession";
 import ValidateSession from "./api/routes/ValidateSession";
+import {ConfigSchema} from "./database/ConfigSchema";
+import {TextInputStyle} from "discord.js";
+import RequestClientData from "./api/routes/RequestClientData";
+import RequestConfigurations from "./api/routes/RequestConfigurations";
 
 const Discord = new Client()
 const Logger = new Console()
@@ -35,6 +39,8 @@ ExpressServer.listen(Config.ClientInfo.ExpressPort, async () => {
     Logger.logMessage(`[ExpressServer] Express server is listening on ${Config.ClientInfo.ExpressPort}`)
     await RequestAuthorizeDiscordLink()
     await RequestAuthorizeSteamLink()
+    await RequestClientData()
+    await RequestConfigurations()
     await RequestHandleDiscordLink()
     await RequestHandleSteamLink()
     await RequestUserData()
@@ -45,7 +51,7 @@ ExpressServer.listen(Config.ClientInfo.ExpressPort, async () => {
     // Připojujeme se k MongoDB
     Logger.logMessage(`Připojuji se k MongoDB...`)
     MongoDB.connect(Config.ClientInfo.MongoURL)
-        .then(() => {
+        .then(async () => {
             Logger.logMessage(`Jsem připojen k MongoDB`)
         })
         .catch(e => {

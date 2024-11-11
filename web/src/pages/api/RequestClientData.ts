@@ -1,23 +1,18 @@
 import axios from 'axios';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import config from "../config.json"
+import getCookie, {getCookieFromSrc} from "@/app/utils/CookieManager";
 
 const Handler = async (Request: NextApiRequest, Response: NextApiResponse) => {
-    if (Request.method === "POST") {
-        if(!Request.headers.authorization) {
+    if (Request.method === "GET") {
+        if(!Request.headers.cookie) {
             return Response.send(401)
         }
 
-        if(!Request.body.s) {
-            return Response.send(400)
-        }
-
-        axios.post(config.apiURL + "/ValidateSession", {
-            token: Request.headers.authorization,
-            sessionId: Request.body.s,
+        axios.post(config.apiURL + "/RequestClientData", {
+            sId: getCookieFromSrc("sId", Request.headers.cookie),
         }).then((ApiRequest) => {
-            Response.send(`${Request.headers.authorization}, ${Request.body.s}`)
-            //Response.status(ApiRequest.status).send(ApiRequest.data)
+            Response.status(ApiRequest.status).send(ApiRequest.data)
         }).catch((err) => {
             if(err) {
                 Response.send(err)

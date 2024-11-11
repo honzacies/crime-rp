@@ -1,47 +1,45 @@
 import { Message, OmitPartialGroupDMChannel } from "discord.js";
 import axios from "axios";
-
-interface AntiLinkConfig {
-    isEnabled: boolean,
-    muteUser: boolean,
-    deleteMessage: boolean,
-    inviteCheckRegex: RegExp,
-    urlCheckRegex: RegExp,
-    flagInvites: boolean,
-    flagEveryOtherLink: boolean,
-    minimalFlagsBeforeMute: number,
-    disableInTickets: boolean,
-    allowLinksInChannels: string[],
-    allowInvitesInChannels: string[]
-}
-
-export const AntiLinkConfig: AntiLinkConfig = {
-    isEnabled: true,
-    muteUser: true,
-    deleteMessage: true,
-    inviteCheckRegex: /(?:https?:\/\/)?(?:discord\.gg|discord\.me|top\.gg|disboard\.org|discordservers\.com|discordlist\.gg|discordapp\.com|discordhub\.com|discord\.st|discor\.gg|discord\.com\/invite\/[a-zA-Z0-9]+)/,
-    urlCheckRegex: /^https?:\/\/[^\s\/$.?#].\S*$/,
-    flagInvites: true,
-    flagEveryOtherLink: true,
-    minimalFlagsBeforeMute: 3,
-    disableInTickets: true,
-    allowLinksInChannels: ["1284265352439660607", "1283535371291856917", "1283535373607374941"],
-    allowInvitesInChannels: []
-}
+import { Console } from "../Index"
+import {ConfigSchema} from "../database/ConfigSchema";
+import {TicketSchema} from "../database/TicketSchema";
 
 export default async function AntiLink(Message: OmitPartialGroupDMChannel<Message<boolean>>) {
-    if(!AntiLinkConfig.isEnabled) return
+    const ClientConfig = await ConfigSchema.findOne()
+
+    if(!ClientConfig) {
+        Console.logError(`[AntiLink] Nenalezena konfigurace`)
+    }
+
+    const AntiLinkConfig = ClientConfig?.AntiLink
+
+    if(!AntiLinkConfig || !AntiLinkConfig.isEnabled) return
     
     let Flagged = false
     const SplittedContent = Message.content.split(/[ +]/)
 
     // po rozdeleni stringu na array slovo po slovu kazde z techto slov zcheckneme pridanym regexem
     for (let CurrentlyCheckedString of SplittedContent) {
+        // @ts-ignore
         const isInvite = CurrentlyCheckedString?.match(AntiLinkConfig.inviteCheckRegex)
+        // @ts-ignore
         const isLink = CurrentlyCheckedString?.match(AntiLinkConfig.urlCheckRegex)
 
-        if (isInvite && AntiLinkConfig.flagInvites) {
+        // pokud je odkaz v ticketu ve kterych je to povoleno {
+        if(AntiLinkConfig.disableInTickets === true) {
+            const DoesTicketExist = await TicketSchema.findOne({ channelId: Message.channelId })
+            if(DoesTicketExist?.ticketId) {
+                return
+            }
+        }
 
+        // pokud je odkaz v kanale ktery je povolen
+        // @ts-ignore
+        if(AntiLinkConfig?.allowLinksInChannels !== null && AntiLinkConfig?.allowLinksInChannels !== undefined && AntiLinkConfig?.allowLinksInChannels.includes(Message.channelId)) {
+            return
+        }
+
+        if (isInvite && AntiLinkConfig?.flagOnlyInvites) {
             // pokud uz jsme uzivatele flaggli neni treba to delat znova
             if (Flagged) break;
             Flagged = true
@@ -56,20 +54,19 @@ export default async function AntiLink(Message: OmitPartialGroupDMChannel<Messag
                 if (Request.status === 200) {
                     const ServerData = Request.data as any
                     if (ServerData.guild_id && ServerData.guild_id !== Message.guildId) {
-                        if(AntiLinkConfig.deleteMessage) {
+                        if(AntiLinkConfig?.deleteMessage) {
                             Message.delete().catch(e => { if (e) return })
                         }
                     }
                 }
             }
         } else {
-            if(isLink && AntiLinkConfig.flagEveryOtherLink) {
-                
+            if(isLink && AntiLinkConfig?.flagAllLinks) {
                 // pokud uz jsme uzivatele flaggli neni treba to delat znova
                 if(Flagged) break
                 Flagged = true
 
-                if(AntiLinkConfig.deleteMessage) {
+                if(AntiLinkConfig?.deleteMessage) {
                     Message.delete().catch(e => { if(e) return })
                 }
             }
