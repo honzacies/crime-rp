@@ -85,7 +85,7 @@ export {
     Discord as Discord,
     Config as Config,
     Logger as Console,
-    MongoDB as Mongo,
+    //MongoDB as Mongo,
     Server as Server,
     MySQL as SQL
 }
