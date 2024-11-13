@@ -4,7 +4,7 @@ export default () => {
     Console.logDebug(`[Event] InviteDelete event byl načten`)
     
     Discord.on("inviteDelete", (Invite) => {
-        Console.logDebug(`[InviteDelete] Mažu uloženou pozvánku ${Invite.code} ze serveru ${Invite.guild?.name} [${Invite.guild?.id}]`)
+        Console.logMessage(`[InviteDelete] Mažu uloženou pozvánku ${Invite.code} ze serveru ${Invite.guild?.name} [${Invite.guild?.id}]`)
         Discord.Invites.delete(Invite.code)
     })
 }

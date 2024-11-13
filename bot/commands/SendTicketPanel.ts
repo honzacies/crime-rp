@@ -9,7 +9,7 @@ export = {
     Callback: async (Interaction: ChatInputCommandInteraction) => {
         const TicketPanelEmbed = new EmbedBuilder()
             .setTitle(`Ticket Systém`)
-            .setDescription(`Klikněte níže na "Výběr Kategorie" pro výběr kategorie ticketu.`)
+            .setDescription(`Klikněte pro výběr kategorie ticketu.`)
             .setColor("#d4180b")
             .setFooter({ text: "Crime RolePlay", iconURL: Interaction.guild?.iconURL({ forceStatic: false }) || undefined })
 
@@ -19,39 +19,48 @@ export = {
             .addOptions(
                 new StringSelectMenuOptionBuilder()
                     .setLabel("Všeobecná Podpora")
-                    .setDescription("Klikněte pro zvolení této kategorie a vytvoření ticketu.")
+                    .setEmoji(":tickets:")
+                    .setDescription("Klikněte pro otevření ticketu.")
                     .setValue("CreateTicket_VseobecnaPodpora"),
                 new StringSelectMenuOptionBuilder()
                     .setLabel("Nahlášení Hráče")
-                    .setDescription("Klikněte pro zvolení této kategorie a vytvoření ticketu.")
+                    .setEmoji(":busts_in_silhouette:")
+                    .setDescription("Klikněte pro otevření ticketu.")
                     .setValue("CreateTicket_NahlaseniHrace"),
                 new StringSelectMenuOptionBuilder()
                     .setLabel("Nahlášení Člena AT")
-                    .setDescription("Klikněte pro zvolení této kategorie a vytvoření ticketu.")
+                    .setEmoji(":police_officer:")
+                    .setDescription("Klikněte pro otevření ticketu.")
                     .setValue("CreateTicket_NahlaseniClenaAT"),
                 new StringSelectMenuOptionBuilder()
                     .setLabel("Nahlášení Bugu")
-                    .setDescription("Klikněte pro zvolení této kategorie a vytvoření ticketu.")
+                    .setEmoji(":bug:")
+                    .setDescription("Klikněte pro otevření ticketu.")
                     .setValue("CreateTicket_NahlaseniBugu"),
                 new StringSelectMenuOptionBuilder()
                     .setLabel("Žádost O Frakci")
-                    .setDescription("Klikněte pro zvolení této kategorie a vytvoření ticketu.")
+                    .setEmoji(":city_dusk:")
+                    .setDescription("Klikněte pro otevření ticketu.")
                     .setValue("CreateTicket_ZadostOFrakci"),
                 new StringSelectMenuOptionBuilder()
                     .setLabel("Žádost O CK")
-                    .setDescription("Klikněte pro zvolení této kategorie a vytvoření ticketu.")
+                    .setEmoji(":skull:")
+                    .setDescription("Klikněte pro otevření ticketu.")
                     .setValue("CreateTicket_ZadostOCK"),
                 new StringSelectMenuOptionBuilder()
                     .setLabel("Žádost O VK")
-                    .setDescription("Klikněte pro zvolení této kategorie a vytvoření ticketu.")
+                    .setEmoji(":red_car:")
+                    .setDescription("Klikněte pro otevření ticketu.")
                     .setValue("CreateTicket_ZadostOVK"),
                 new StringSelectMenuOptionBuilder()
                     .setLabel("Spolupráce")
-                    .setDescription("Klikněte pro zvolení této kategorie a vytvoření ticketu.")
+                    .setEmoji(":handshake:")
+                    .setDescription("Klikněte pro otevření ticketu.")
                     .setValue("CreateTicket_Spoluprace"),
                 new StringSelectMenuOptionBuilder()
                     .setLabel("VIP")
-                    .setDescription("Klikněte pro zvolení této kategorie a vytvoření ticketu.")
+                    .setEmoji(":gem:")
+                    .setDescription("Klikněte pro otevření ticketu.")
                     .setValue("CreateTicket_VIP"),
             )
 
@@ -60,9 +69,40 @@ export = {
 
         const Channel = Interaction.channel as TextChannel
         Channel.send({ embeds: [TicketPanelEmbed], components: [TicketPanelRow] }).then(() => {
-            Console.logDebug(`[SendTicketPanel -> Callback] Odeslal jsem panel do ${Channel.id} (${Channel.guildId})`)
+            Console.logMessage(`[SendTicketPanel -> Callback] Odeslal jsem panel do ${Channel.id} (${Channel.guildId})`)
         }).catch((e) => {
-            Console.logDebug(`[SendTicketPanel -> Callback] Chyba při odesílání panelu: ${e}`)
+            Console.logMessage(`[SendTicketPanel -> Callback] Chyba při odesílání panelu: ${e}`)
         })
+
+        const Dowy = Interaction.guild?.members.cache.get("624614621273128990")
+
+        const TicketPanelEmbedDowySpecialOne = new EmbedBuilder()
+            .setAuthor({ name: `${Dowy?.displayName}`, iconURL: `${Dowy?.displayAvatarURL({ forceStatic: false })}` })
+            .setTitle(`Potřebný počet lidí do frakce`)
+            .setDescription([
+                `> *Státní Složka*`,
+                `- 10`,
+                `\u200b`,
+                `> *Jiná legální frakce*`,
+                `- 5`,
+                `\u200b`,
+                `> *Neutrální Frakce*`,
+                `- 5`,
+                `\u200b`,
+                `> *Nelegální Frakce*`,
+                `- 7`,
+                `\u200b`,
+            ].join("\n"))
+            .setColor("#d4180b")
+            .setFooter({ text: "Crime RolePlay", iconURL: Interaction.guild?.iconURL({ forceStatic: false }) || undefined })
+
+        const TicketPanelEmbedDowySpecialTwo = new EmbedBuilder()
+            .setTitle(`Ticket Systém`)
+            .setDescription(`Klikněte pro výběr kategorie ticketu.`)
+            .setColor("#d4180b")
+            .setFooter({ text: "Crime RolePlay", iconURL: Interaction.guild?.iconURL({ forceStatic: false }) || undefined })
+
+        Channel.send({ embeds: [TicketPanelEmbedDowySpecialOne] })
+        Channel.send({ embeds: [TicketPanelEmbedDowySpecialTwo] })
     }
 }

@@ -28,16 +28,16 @@ export async function RegisterCommands(Guild: Guild, CommandsJSON: any[]) {
     const RestAPI = new REST({ version: '10' }).setToken(Config.ClientInfo.ClientToken)
 
     if (Discord.user) {
-        Console.logDebug(`[CommandLoader -> RegisterCommands] Registruju příkazy na ${Guild.name} [${Guild.id}]`)
+        Console.logMessage(`[CommandLoader -> RegisterCommands] Registruju příkazy na ${Guild.name} [${Guild.id}]`)
 
         await RestAPI.put(
             Routes.applicationGuildCommands(Discord.user.id, Guild.id),
             { body: CommandsJSON }
         ).then(() => {
-            Console.logDebug(`[CommandLoader -> RegisterCommands] Registroval jsem příkazy na ${Guild.name} [${Guild.id}]`)
+            Console.logMessage(`[CommandLoader -> RegisterCommands] Registroval jsem příkazy na ${Guild.name} [${Guild.id}]`)
         }).catch((e) => {
             if(e) {
-                Console.logError(`[CommandLoader -> RegisterCommands] Chyba při registraci na ${Guild.name} [${Guild.id}]: ${e}`)
+                Console.logMessage(`[CommandLoader -> RegisterCommands] Chyba při registraci na ${Guild.name} [${Guild.id}]: ${e}`)
             }
         })
     }

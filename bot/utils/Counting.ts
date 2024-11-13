@@ -21,6 +21,8 @@ export default async function Counting(Message: OmitPartialGroupDMChannel<Messag
     const isNumber = EvaluateExpression(Message.content)
     const LastCountingStats = GetLastCountingStats()
 
+    console.log(LastCountingStats)
+
     if(isNumber === null || Message.author.id === LastCountingStats.CountingLastUserId) {
         Message.delete().catch(e => { if(e) return })
         return

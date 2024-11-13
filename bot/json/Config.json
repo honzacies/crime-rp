@@ -1,17 +1,17 @@
 {
-    "ClientInfo": {
-        "ClientToken" : "MTI0NzU2MTIzMTMyMjA1ODg1Mw.Gw2g5X.Gvec8X2ciqDlEbfcUW5R_rxdravAjzL4sCODHs",
-        "MongoURL" : "mongodb+srv://dowyczzzz:d21012009D@cluster0.dzpyeea.mongodb.net/bot",
-        "GuildID" : "869989747668439100",
-        "Debug" : true,
-        "ExpressPort" : 3001,
-        "DeveloperId" : "900801159424512020",
-        "SQL" : {
-            "Host": "camelot.vagonbrei.eu",
-            "Username": "u6208_1X5ttFJIpV",
-            "Password": ".lCa+Awo^=y8SFJoncb2=pS5",
-            "Port" : 3306,
-            "DatabaseName": "s6208_main"
-        }
+  "ClientInfo": {
+    "ClientToken": "MTI0NzU2MTIzMTMyMjA1ODg1Mw.GAWgCP.BXOLBWGgYnic01IHWGitc0uqgdldbpv0OhdCJY",
+    "MongoURL": "mongodb+srv://dowyczzzz:d21012009D@cluster0.dzpyeea.mongodb.net/bot",
+    "GuildID": "869989747668439100",
+    "Debug": true,
+    "ExpressPort": 3001,
+    "DeveloperId": "900801159424512020",
+    "SQL": {
+      "Host": "camelot.vagonbrei.eu",
+      "Username": "u6208_1X5ttFJIpV",
+      "Password": ".lCa+Awo^=y8SFJoncb2=pS5",
+      "Port": 3306,
+      "DatabaseName": "s6208_main"
     }
+  }
 }

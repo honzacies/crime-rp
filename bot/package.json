@@ -4,7 +4,7 @@
   "description": "Discord bot projektu Crime RP, obsahující kód Discord bota a naší API.",
   "main": "index.js",
   "scripts": {
-    "dev": "tsc && cls && node Index.js"
+    "dev": "tsc"
   },
   "author": "honzawashere",
   "license": "ISC",
