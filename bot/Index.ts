@@ -22,8 +22,6 @@ import RequestMyProfile from "./api/routes/RequestMyProfile";
 import SQL from "./api/classes/SQL";
 import RequestSession from "./api/routes/RequestSession";
 import ValidateSession from "./api/routes/ValidateSession";
-import {ConfigSchema} from "./database/ConfigSchema";
-import {TextInputStyle} from "discord.js";
 import RequestClientData from "./api/routes/RequestClientData";
 import RequestConfigurations from "./api/routes/RequestConfigurations";
 
@@ -34,9 +32,12 @@ const MySQL = new SQL()
 const Server = ExpressServer
 
 // Spouštíme server
-ExpressServer.listen(Config.ClientInfo.ExpressPort, async () => {
+const Srv = Server.listen(Config.ClientInfo.ExpressPort, async () => {
+    // @ts-ignore
+    const { address, port } = Srv.address();
+    const ipAddress = address === '::' ? 'localhost' : address
     // Přidáváme API routes
-    Logger.logMessage(`[ExpressServer] Express server is listening on ${Config.ClientInfo.ExpressPort}`)
+    Logger.logMessage(`[ExpressServer] Připraven na ${ipAddress}:${port}!`)
     await RequestAuthorizeDiscordLink()
     await RequestAuthorizeSteamLink()
     await RequestClientData()
