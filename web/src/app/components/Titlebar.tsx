@@ -471,7 +471,9 @@ export class UserLoggedIn extends React.Component {
                         src={this.json.userInfo.avatar}
                         onClick={onAvatarClick}
                     ></Avatar>
+                    {/*@ts-ignore*/}
                     <md-menu ref={MenuRef} anchor="avatar" x-offset="-180" style={{"--md-menu-container-color": grey[900] }}>
+                        {/*@ts-ignore*/}
                         <md-menu-item disabled style={{ opacity: "1" }}>
                             <div style={{
                                 padding: "10px",
@@ -500,21 +502,28 @@ export class UserLoggedIn extends React.Component {
                                         src={this.json.userInfo.avatar}>
                                 </Avatar>
                             </div>
+                        {/*@ts-ignore*/}
                         </md-menu-item>
                         {/*@ts-ignore*/}
                         <md-menu-item onClick={this.viewUserProfile}>
                             <div style={{display: "flex", flexDirection: "row", gap: "15px"}}>
+                                {/*@ts-ignore*/}
                                 <md-icon style={{color: "white"}}>account_circle</md-icon>
                                 <p style={{color: "white", fontFamily: InterFont.style.fontFamily}}>Můj Profil</p>
                             </div>
+                        {/*@ts-ignore*/}
                         </md-menu-item>
+                        {/*@ts-ignore*/}
                         <md-menu-item onClick={this.viewUserProfile}
                                       style={{fontFamily: InterFont.style.fontFamily}}>
                             <div style={{display: "flex", flexDirection: "row", gap: "15px"}}>
+                                {/*@ts-ignore*/}
                                 <md-icon style={{color: "white"}}>dashboard</md-icon>
                                 <p style={{color: "white", fontFamily: InterFont.style.fontFamily}}>Dashboard</p>
                             </div>
+                        {/*@ts-ignore*/}
                         </md-menu-item>
+                    {/*@ts-ignore*/}
                     </md-menu>
                 </span>
         );

@@ -1,4 +1,4 @@
-import React, {createRef, useEffect, useState} from "react";
+import React, {createRef, LegacyRef, useEffect, useState} from "react";
 import {FastAverageColor} from "fast-average-color";
 import axios from "axios";
 import {createRoot} from "react-dom/client";
@@ -55,7 +55,7 @@ export default function DashboardLoggedIn(this: any, json: any) {
                     <DashboardMenuComponent color={color} sectionContainerRef={sectionContainerRef}/>
                 </div>
             </div>
-            <div ref={sectionContainerRef} style={{
+            <div ref={sectionContainerRef as LegacyRef<HTMLDivElement>} style={{
                 position: "absolute",
                 top: "10px",
                 left: "270px",

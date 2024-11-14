@@ -700,12 +700,12 @@ export default class MujProfil extends React.Component {
                                     </div>
                                     <div style={{position: "relative", padding: "10px"}}>
                                         {/*@ts-ignore*/}
-                                        {/*TODO: dodelat odpojeni uctu xD*/}
                                         <md-filled-button style={{ fontFamily: InterFont.style.fontFamily, fontWeight: "400", padding: "10px", "--_container-color": red[600], }}>
                                             <div style={{ display: "flex", flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "center", gap: "5px"}}>
                                                 <PersonRemoveIcon style={{ fontSize: "18px" }}/>
                                                 <p style={{ fontSize: "14px" }}>Odpojit Účet</p>
                                             </div>
+                                        {/*@ts-ignore*/}
                                         </md-filled-button>
                                     </div>
                                 </div>

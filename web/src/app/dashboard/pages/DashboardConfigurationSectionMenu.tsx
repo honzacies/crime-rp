@@ -16,6 +16,10 @@ interface DashboardConfigurationSectionMenuState {
     Config: any;
 }
 
+interface DashboardConfigurationSectionMenuProps {
+    sectionContainerRef?: unknown
+}
+
 export default class DashboardConfigurationSectionMenu extends React.Component<DashboardConfigurationSectionMenuProps, DashboardConfigurationSectionMenuState> {
     constructor(props: DashboardConfigurationSectionMenuProps) {
         super(props);
