@@ -12,8 +12,8 @@ export default function Home() {
       <div className={styles.background}>
         <img src="./img/bg.jpg"></img>
       </div>
-      <Titlebar />
       <Mainpage />
+      <Titlebar />
       <AboutUs />
       <Footer />
     </div>

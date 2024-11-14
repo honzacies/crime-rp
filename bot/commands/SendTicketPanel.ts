@@ -7,6 +7,18 @@ export = {
         .setDescription("Odešle ticket panel."),
     Category: "General",
     Callback: async (Interaction: ChatInputCommandInteraction) => {
+        // pokud member nema dev nebo mgmt roli
+        // @ts-ignore
+        if(!(Interaction.member?.roles.cache.has("1283535025706500128") || Interaction.member?.roles.cache.has("1285605259426795521"))) {
+            const NoPermissionsEmbed = new EmbedBuilder()
+                .setTitle("Nemáš Oprávnění")
+                .setDescription(`K tomuto příkazu nemáš přístup, zkus to prosím jindy!`)
+                .setColor("#d4180b")
+                .setFooter({ text: "Crime RolePlay", iconURL: Interaction.guild?.iconURL({ forceStatic: false }) || undefined })
+            Interaction.reply({ embeds: [NoPermissionsEmbed], ephemeral: true })
+            return
+        }
+
         const TicketPanelEmbed = new EmbedBuilder()
             .setTitle(`Ticket Systém`)
             .setDescription(`Klikněte pro výběr kategorie ticketu.`)
@@ -19,47 +31,47 @@ export = {
             .addOptions(
                 new StringSelectMenuOptionBuilder()
                     .setLabel("Všeobecná Podpora")
-                    .setEmoji(":tickets:")
+                    .setEmoji("🎟️")
                     .setDescription("Klikněte pro otevření ticketu.")
                     .setValue("CreateTicket_VseobecnaPodpora"),
                 new StringSelectMenuOptionBuilder()
                     .setLabel("Nahlášení Hráče")
-                    .setEmoji(":busts_in_silhouette:")
+                    .setEmoji("👥")
                     .setDescription("Klikněte pro otevření ticketu.")
                     .setValue("CreateTicket_NahlaseniHrace"),
                 new StringSelectMenuOptionBuilder()
                     .setLabel("Nahlášení Člena AT")
-                    .setEmoji(":police_officer:")
+                    .setEmoji("👮")
                     .setDescription("Klikněte pro otevření ticketu.")
                     .setValue("CreateTicket_NahlaseniClenaAT"),
                 new StringSelectMenuOptionBuilder()
                     .setLabel("Nahlášení Bugu")
-                    .setEmoji(":bug:")
+                    .setEmoji("🐛")
                     .setDescription("Klikněte pro otevření ticketu.")
                     .setValue("CreateTicket_NahlaseniBugu"),
                 new StringSelectMenuOptionBuilder()
                     .setLabel("Žádost O Frakci")
-                    .setEmoji(":city_dusk:")
+                    .setEmoji("🌆")
                     .setDescription("Klikněte pro otevření ticketu.")
                     .setValue("CreateTicket_ZadostOFrakci"),
                 new StringSelectMenuOptionBuilder()
                     .setLabel("Žádost O CK")
-                    .setEmoji(":skull:")
+                    .setEmoji("💀")
                     .setDescription("Klikněte pro otevření ticketu.")
                     .setValue("CreateTicket_ZadostOCK"),
                 new StringSelectMenuOptionBuilder()
                     .setLabel("Žádost O VK")
-                    .setEmoji(":red_car:")
+                    .setEmoji("🚗")
                     .setDescription("Klikněte pro otevření ticketu.")
                     .setValue("CreateTicket_ZadostOVK"),
                 new StringSelectMenuOptionBuilder()
                     .setLabel("Spolupráce")
-                    .setEmoji(":handshake:")
+                    .setEmoji("🤝")
                     .setDescription("Klikněte pro otevření ticketu.")
                     .setValue("CreateTicket_Spoluprace"),
                 new StringSelectMenuOptionBuilder()
                     .setLabel("VIP")
-                    .setEmoji(":gem:")
+                    .setEmoji("💎")
                     .setDescription("Klikněte pro otevření ticketu.")
                     .setValue("CreateTicket_VIP"),
             )

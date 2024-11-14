@@ -1,5 +1,6 @@
 import { ChatInputCommandInteraction, SlashCommandBuilder } from "discord.js"
 import {AddMemberToTicket, CloseTicket, OpenTicket, RemoveMemberFromTicket} from "../utils/TicketHandler"
+import {ConfigSchema} from "../database/ConfigSchema";
 
 export = {
     SlashCommandBuilder: new SlashCommandBuilder()
@@ -72,9 +73,20 @@ export = {
     Category: "Tickets",
     Callback: async (Interaction: ChatInputCommandInteraction) => {
         const SubcommandName = Interaction.options.getSubcommand(true)
+        const ClientConfig = await ConfigSchema.findOne()
 
         if(SubcommandName === "close") {
-            await CloseTicket(Interaction)
+            if(ClientConfig?.Tickets?.supportRoles) {
+                for (const SupportRole of ClientConfig?.Tickets?.supportRoles) {
+                    // @ts-ignore
+                    if (Interaction.member?.roles.cache.has(SupportRole)) {
+                        await CloseTicket(Interaction)
+                        break;
+                    }
+                }
+
+                Interaction.reply({ content: "jo bot" })
+            }
         }
         if(SubcommandName === "open") {
             await OpenTicket(Interaction)

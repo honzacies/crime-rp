@@ -66,11 +66,11 @@ export default () => {
         }
 
         // Crime RolePlay auto reaction
-        Console.logDebug(`[MessageCreate] crimeRoleplay() vyvolán`)
+        Console.logDebug(`[MessageCreate] CrimeRoleplay() vyvolán`)
         await CrimeRolePlay(Message)
 
         // Anti-Spam
-        Console.logDebug(`[MessageCreate] antiSpam() vyvolán`)
+        Console.logDebug(`[MessageCreate] AntiSpam() vyvolán`)
         await AntiSpam(Message)
 
         // XP Handler (pokud zprava neni pryc)

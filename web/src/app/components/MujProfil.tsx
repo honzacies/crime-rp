@@ -6,12 +6,14 @@ import {Inter} from "next/font/google";
 import axios from "axios";
 import getCookie from "@/app/utils/CookieManager";
 import {FastAverageColor} from "fast-average-color";
-import {Avatar, Button, ButtonBase, Paper, Skeleton} from "@mui/material";
+import {Avatar, ButtonBase, Skeleton} from "@mui/material";
 import {AddCircleOutline, Badge, Link, Tag} from "@mui/icons-material";
 import {grey, red} from "@mui/material/colors"
 import moment from "moment";
 import formatString from "@/app/utils/TextManager";
 import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
+import '@material/web/button/filled-button.js';
+import {InterFont} from "@/app/utils/InterFont";
 
 const inter = Inter({
     subsets: ["latin"],
@@ -78,7 +80,7 @@ const colors = {
     offline: "#80848e",
 };
 
-const activityTypes = {
+const activityTypes: any = {
     0: "Hraje",
     1: "Streamuje",
     2: "Poslouchá",
@@ -165,8 +167,6 @@ export default class MujProfil extends React.Component {
     }
 
     render() {
-        // @ts-ignore
-        // @ts-ignore
         // @ts-ignore
         return (
             <div className={styles.container}>
@@ -380,14 +380,8 @@ export default class MujProfil extends React.Component {
                                                     fontSize: "16px",
                                                 }}
                                             >
-                                                // @ts-ignore
-                                                {this.state.apiResponse.discord.userStatus.activities[0] ? activityTypes[
-                                                        this.state.apiResponse.discord.userStatus
-                                                            .activities[0].type
-                                                        ] +
-                                                    " " +
-                                                    this.state.apiResponse.discord.userStatus
-                                                        .activities[0].name : ""}
+                                                {this.state.apiResponse.discord.userStatus ? this.state.apiResponse.discord.userStatus.activities[0] ? `${activityTypes[this.state.apiResponse.discord.userStatus.activities[0].type]} ${this.state.apiResponse.discord.userStatus
+                                                    .activities[0].name}` : "" : ""}
                                             </h1> : <Skeleton variant="text" sx={{
                                                 bgcolor: "#ffffff40",
                                                 fontSize: "16px",
@@ -705,15 +699,14 @@ export default class MujProfil extends React.Component {
                                         </div>
                                     </div>
                                     <div style={{position: "relative", padding: "10px"}}>
-                                        <Button className={inter.className} startIcon={<PersonRemoveIcon/>} variant="contained" sx={{
-                                            textTransform: "none",
-                                            borderRadius: "50px",
-                                            fontWeight: "400",
-                                            background: red[600],
-                                            "&:hover": {
-                                                background: red[900]
-                                            }
-                                        }}>Odpojit Účet</Button>
+                                        {/*@ts-ignore*/}
+                                        {/*TODO: dodelat odpojeni uctu xD*/}
+                                        <md-filled-button style={{ fontFamily: InterFont.style.fontFamily, fontWeight: "400", padding: "10px", "--_container-color": red[600], }}>
+                                            <div style={{ display: "flex", flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "center", gap: "5px"}}>
+                                                <PersonRemoveIcon style={{ fontSize: "18px" }}/>
+                                                <p style={{ fontSize: "14px" }}>Odpojit Účet</p>
+                                            </div>
+                                        </md-filled-button>
                                     </div>
                                 </div>
                             </div>

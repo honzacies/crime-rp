@@ -56,8 +56,6 @@ export default () => {
             })
 
             if(ClientConfig?.Welcomer?.sendWelcomeMessage) {
-                console.log(ClientConfig?.Welcomer)
-
                 if(ClientConfig?.Welcomer?.joinMessage?.classic?.send === true) {
                     await WelcomeChannel.send({ content: replacePlaceholders(ClientConfig?.Welcomer?.joinMessage?.classic?.content || "") })
                 } else {

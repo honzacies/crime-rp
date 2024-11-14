@@ -19,13 +19,17 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <head>
+    <head>
         <link
-          href="https://fonts.googleapis.com/css2?family=Noto+Sans+Mono:wght@100..900&amp;display=swap"
-          rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Noto+Sans+Mono:wght@100..900&amp;display=swap"
+            rel="stylesheet"
         />
-      </head>
-      <body className={`${inter.className}`}>{children}</body>
+        <link href="https://fonts.googleapis.com/icon?family=Material+Symbols+Outlined" rel="stylesheet"/>
+        <link href="https://fonts.googleapis.com/icon?family=Material+Symbols+Rounded" rel="stylesheet"/>
+        <link href="https://fonts.googleapis.com/icon?family=Material+Symbols+Rounded" rel="stylesheet"/>
+
+    </head>
+    <body className={`${inter.className}`}>{children}</body>
     </html>
   );
 }

@@ -2,7 +2,7 @@ import { EmbedBuilder, Message, OmitPartialGroupDMChannel } from "discord.js"
 import { Console, Discord } from "../Index"
 import { UserSchema } from "../database/UserSchemas"
 import { ConfigSchema } from "../database/ConfigSchema";
-const TicketSchema = require("../database/TicketSchema");
+import { TicketSchema } from "../database/TicketSchema";
 import Levenshtein from "fast-levenshtein";
 import moment from "moment";
 

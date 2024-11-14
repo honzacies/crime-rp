@@ -6,6 +6,9 @@ export = {
         .setDescription("Máš skvělý nápad a chceš nám pomoct rozvíjet náš projekt? Napiš nám návrh tímto příkazem."),
     Category: "General",
     Callback: async (Interaction: ChatInputCommandInteraction) => {
-        await ShowNavrhModal(Interaction)
+        Interaction.reply("Tato funkce je dočasně nedostupná, ale neboj, brzy bude zpět! - <@900801159424512020>")
+        return
+
+        //await ShowNavrhModal(Interaction)
     }
 }

@@ -30,3 +30,10 @@ a {
   color: inherit;
   text-decoration: none;
 }
+
+.rounded {
+  --md-icon-font: 'Material Symbols Rounded';
+}
+.sharp {
+  --md-icon-font: 'Material Symbols Sharp';
+}
