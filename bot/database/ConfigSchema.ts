@@ -136,6 +136,39 @@ export const Config = new mongoose.Schema({
         targetedString: { type: String, required: false },
         emoji: { type: String, required: false }
     },
+    Leveling: {
+        channelId: { type: String, required: false },
+        isEnabled: { type: Boolean, required: false },
+        sendLevelUpMessage: { type: Boolean, required: false },
+        levelUpRoles: [{
+            level: { type: Number, required: false },
+            roleId: { type: String, required: false }
+        }],
+        levelUpMessage: {
+            classic: {
+                send: { type: Boolean, required: false },
+                content: { type: String, required: false }
+            },
+            embed: {
+                send: { type: Boolean, required: false },
+                title: { type: String, required: false },
+                description: { type: String, required: false },
+                color: { type: String, required: false },
+                timestamp: { type: Boolean, required: false },
+                footer: {
+                    text: { type: String, required: false },
+                    iconUrl: { type: String, required: false }
+                }
+            }
+        },
+        stackRoles: { type: Boolean, required: false },
+        xpDrops: {
+            minimalXpDrops: { type: Number, required: true },
+            maximalXpDrops: { type: Number, required: true },
+            requiredXpSmallAmount: { type: Number, required: true },
+            requiredXpLargeAmount: { type: Number, required: true },
+        }
+    },
     Tickets: {
         tvorbaTicketuModal: {
             title: { type: String, required: false },
