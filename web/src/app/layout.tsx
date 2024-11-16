@@ -11,7 +11,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Crime RP",
   description: "Oficiální web serveru Crime RP!",
-  manifest: 'https://www.crimeroleplay.cz/manifest/crime-roleplay-app-manifest.webmanifest'
+  manifest: 'https://crimeroleplay.cz/manifest/crime-roleplay-app-manifest.webmanifest'
 };
 
 export const viewport: Viewport = {
@@ -33,7 +33,6 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/icon?family=Material+Symbols+Outlined" rel="stylesheet"/>
         <link href="https://fonts.googleapis.com/icon?family=Material+Symbols+Rounded" rel="stylesheet"/>
         <link href="https://fonts.googleapis.com/icon?family=Material+Symbols+Rounded" rel="stylesheet"/>
-
     </head>
     <body className={`${inter.className}`}>{children}</body>
     </html>
