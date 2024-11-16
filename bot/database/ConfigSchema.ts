@@ -169,6 +169,50 @@ export const Config = new mongoose.Schema({
             requiredXpLargeAmount: { type: Number, required: true },
         }
     },
+    MessageLogs: {
+        deleted: {
+            isEnabled: { type: Boolean, required: true },
+            channelId: { type: String, required: true },
+            logMessage: {
+                classic: {
+                    send: { type: Boolean, required: false },
+                    content: { type: String, required: false }
+                },
+                embed: {
+                    send: { type: Boolean, required: false },
+                    title: { type: String, required: false },
+                    description: { type: String, required: false },
+                    color: { type: String, required: false },
+                    timestamp: { type: Boolean, required: false },
+                    footer: {
+                        text: { type: String, required: false },
+                        iconUrl: { type: String, required: false }
+                    }
+                }
+            }
+        },
+        edited: {
+            isEnabled: { type: Boolean, required: false },
+            channelId: { type: String, required: false },
+            logMessage: {
+                classic: {
+                    send: { type: Boolean, required: false },
+                    content: { type: String, required: false }
+                },
+                embed: {
+                    send: { type: Boolean, required: false },
+                    title: { type: String, required: false },
+                    description: { type: String, required: false },
+                    color: { type: String, required: false },
+                    timestamp: { type: Boolean, required: false },
+                    footer: {
+                        text: { type: String, required: false },
+                        iconUrl: { type: String, required: false }
+                    }
+                }
+            }
+        }
+    },
     Tickets: {
         tvorbaTicketuModal: {
             title: { type: String, required: false },
