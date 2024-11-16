@@ -11,7 +11,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Crime RP",
   description: "Oficiální web serveru Crime RP!",
-  manifest: 'https://www.crimeroleplay.cz/manifest/crime-roleplay-app-manifest.json',
+  manifest: 'https://www.crimeroleplay.cz/manifest/crime-roleplay-app-manifest.webmanifest'
 };
 
 export const viewport: Viewport = {
