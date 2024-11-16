@@ -84,8 +84,6 @@ export = {
                         break;
                     }
                 }
-
-                Interaction.reply({ content: "jo bot" })
             }
         }
         if(SubcommandName === "open") {

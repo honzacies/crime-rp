@@ -3,6 +3,7 @@ import {randomBytes} from "node:crypto"
 import axios from "axios"
 import {UserSchema} from "../../database/UserSchemas"
 import SteamAuth from "node-steam-openid"
+import {Config, Discord} from "../../Index";
 
 interface HandleTypes {
     Code: string,
@@ -46,9 +47,9 @@ export interface UserData {
 }
 
 const AuthorizeURL = "https://discord.com/oauth2/authorize"
-const ClientId = "1288505113131876395"
-const ClientSecret = "151cyEyRzcvO9RmB-09vOHAe_03NKnaW"
-const RedirectURI = "http://localhost:3000/api/HandleDiscordAuth"
+const ClientId = Config.ClientInfo.ClientId
+const ClientSecret = Config.ClientInfo.ClientSecret
+const RedirectURI = "https://www.crimeroleplay.cz/api/HandleDiscordAuth"
 
 export async function GenerateAuthURL() {
     const ResponseType = "code"
@@ -138,9 +139,9 @@ export async function HandleDiscordAuth({ Code, State, Response }: HandleTypes) 
 }
 
 const Steam = new SteamAuth({
-    realm: "http://localhost:3000",
-    returnUrl: "http://localhost:3000/api/HandleSteamAuth",
-    apiKey: "C87BD8EECDA58DB9305E9D8A4ABAD03C"
+    realm: "https://www.crimeroleplay.cz/",
+    returnUrl: "https://www.crimeroleplay.cz/api/HandleSteamAuth",
+    apiKey: Config.ClientInfo.SteamApiKey
 })
 
 export async function GenerateSteamAuthURL() {
