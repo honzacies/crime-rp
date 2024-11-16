@@ -1,6 +1,7 @@
 import type {Metadata, Viewport} from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+import React from "react";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -10,7 +11,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Crime RP",
   description: "Oficiální web serveru Crime RP!",
-  manifest: 'https://www.crimeroleplay.cz/manifest.json',
+  manifest: 'https://www.crimeroleplay.cz/manifest/crime-roleplay-app-manifest.json',
 };
 
 export const viewport: Viewport = {
