@@ -19,6 +19,8 @@ export default () => {
         const ClientConfig = await ConfigSchema.findOne()
 
         function replacePlaceholders(message: string) {
+            const ThisChannel = Message.channel as TextChannel
+
             const replacements: { [key: string]: any } = {
                 "{CurrentGuildName}" : Message.guild?.name,
                 "{CurrentGuildId}" : Message.guild?.id,
@@ -33,6 +35,9 @@ export default () => {
                 "{MessageAuthorDisplayName}" : Message.author?.displayName,
                 "{DeletedMessage}" : Message.content,
                 "{DeletedMessageSentDate}" : Message.createdAt,
+                "{DeletedChannelMention}" : `<#${Message.channel.id}>`,
+                "{DeletedChannelName}" : ThisChannel.name,
+                "{DeletedChannelId}" : Message.channel.id,
             }
 
             return message.replace(/{(.*?)}/g, (match) => {

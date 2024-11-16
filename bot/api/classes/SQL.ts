@@ -10,12 +10,13 @@ interface SQLCurrentStatus {
         Password: string,
         Database: string,
         Port: number
-    } | null
+    } | null,
 }
 
 export default class SQL {
     public Connection: mysql.Connection | null
     public MyCurrentStatus: SQLCurrentStatus
+    public isOk: boolean
 
     constructor() {
         this.Connection = null;
@@ -24,6 +25,7 @@ export default class SQL {
             IsConnected: false,
             NowConnectedTo: null
         }
+        this.isOk = false
     }
 
     async connect() {
@@ -46,6 +48,7 @@ export default class SQL {
                     Port: Config.ClientInfo.SQL.Port,
                 }
             }
+            this.isOk = true
             Console.logMessage(`SQL připojen!`)
         } catch(e) {
             if(e) {
@@ -55,6 +58,7 @@ export default class SQL {
                     IsConnected: false,
                     NowConnectedTo: null
                 }
+                this.isOk = false
             }
         }
     }
@@ -68,6 +72,7 @@ export default class SQL {
                 IsConnected: false,
                 NowConnectedTo: null
             }
+            this.isOk = false
         }
     }
 
