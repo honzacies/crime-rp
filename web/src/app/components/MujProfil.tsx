@@ -307,7 +307,8 @@ export default class MujProfil extends React.Component {
                                             <div style={{
                                                 display: "flex",
                                                 flexDirection: "row",
-                                                rowGap: "5px",
+                                                rowGap: "2px",
+                                                gap: "2px",
                                                 flexWrap: "wrap"
                                             }}>
                                                 {this.state.apiResponse.discord.guildMemberRoles.filter((Role) => Role.name !== "@everyone").map(
@@ -366,7 +367,7 @@ export default class MujProfil extends React.Component {
                                             </Skeleton>
                                         </div>}
                                         <div style={{paddingTop: "10px"}}></div>
-                                        <div
+                                        {this.state.apiResponse.discord.activities.length > 0 ? <div
                                             style={{
                                                 borderRadius: "10px",
                                                 background: grey[900],
@@ -380,7 +381,7 @@ export default class MujProfil extends React.Component {
                                                     fontSize: "16px",
                                                 }}
                                             >
-                                                {this.state.apiResponse.discord.userStatus ? this.state.apiResponse.discord.userStatus.activities[0] ? `${activityTypes[this.state.apiResponse.discord.userStatus.activities[0].type]} ${this.state.apiResponse.discord.userStatus
+                                                {this.state.apiResponse.discord.userStatus.activities.length > 0 ? this.state.apiResponse.discord.userStatus.activities[0] ? `${activityTypes[this.state.apiResponse.discord.userStatus.activities[0].type]} ${this.state.apiResponse.discord.userStatus
                                                     .activities[0].name}` : "" : ""}
                                             </h1> : <Skeleton variant="text" sx={{
                                                 bgcolor: "#ffffff40",
@@ -470,7 +471,7 @@ export default class MujProfil extends React.Component {
                                                     }}></Skeleton>}
                                                 </div>
                                             </div>
-                                        </div>
+                                        </div> : ""}
                                         <div
                                             style={{
                                                 display: "flex",
