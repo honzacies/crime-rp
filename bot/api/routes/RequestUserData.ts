@@ -1,15 +1,13 @@
 import { UserSchema } from "../../database/UserSchemas";
 import { Config, Discord } from "../../Index";
 import { Express, ExpressServer } from "../classes/Server";
+import { getCookieFromSrc } from "../utils/CookieManager"
 
 const RequestUserData = async () => {
-    ExpressServer.post("/RequestUserData", async (Request: Express.Request, Response: Express.Response) => {
-        if(!Request.body.token) {
-           Response.status(401)
-           return
-        }
+    ExpressServer.get("/RequestUserData", async (Request: Express.Request, Response: Express.Response) => {
+        const RequestCookie = Request.headers.cookie;
 
-        const UserData = await UserSchema.findOne({ "web.userAccessToken": Request.body.token })
+        const UserData = await UserSchema.findOne({ "web.userAccessToken": getCookieFromSrc("UAT", `${RequestCookie}`) })
         if(UserData) {
             const GuildMember = Discord.guilds.cache.get(UserData.guildId)?.members.cache.get(UserData.userId)
             Response.send({
@@ -20,7 +18,8 @@ const RequestUserData = async () => {
                     displayHexColor: GuildMember?.user.hexAccentColor || "#0d0d0d"
                 },
                 permissions: {
-                    isDeveloper: Config.ClientInfo.DeveloperId === UserData.userId
+                    isDeveloper: Config.ClientInfo.DeveloperId === UserData.userId,
+                    viewDashboard: UserData?.web?.permissions?.viewDashboard
                 },
                 isSteamLinked: !!UserData.web?.steamUserData?.authorizedAt
             })

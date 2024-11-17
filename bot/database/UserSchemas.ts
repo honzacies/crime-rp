@@ -196,6 +196,10 @@ export const User = new mongoose.Schema({
             required: false
         },
         permissions: {
+            viewDashboard: {
+                type: Boolean,
+                required: false
+            },
             viewClientSettings: {
                 type: Boolean,
                 required: false

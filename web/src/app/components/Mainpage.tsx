@@ -231,7 +231,7 @@ export class DiscordBanner extends React.Component {
       <div
         className={styles.discordBanner}
         style={{
-          background: `url(https://cdn.discordapp.com/splashes/${this.state.discord.guild.id}/${this.state.discord.guild.splash}.webp?size=600) no-repeat center`,
+          background: this.state.discordLoaded ? `url(https://cdn.discordapp.com/splashes/${this.state.discord.guild.id}/${this.state.discord.guild.splash}.webp?size=600) no-repeat center` : "",
         }}
       >
         <div
