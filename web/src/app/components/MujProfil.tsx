@@ -510,7 +510,7 @@ export default class MujProfil extends React.Component {
                                     </div>
                                 </div>
                             </div>
-                            <div
+                            {this.state.apiResponse.isSteamLinked ? <div
                                 style={{
                                     padding: "10px",
                                     borderRadius: "8px",
@@ -570,7 +570,8 @@ export default class MujProfil extends React.Component {
                                             justifyContent: "flex-end",
                                             paddingRight: "10px",
                                         }}>
-                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 65 65" fill="#fff" width="30px" height="30px">
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 65 65" fill="#fff"
+                                                 width="30px" height="30px">
                                                 <defs>
                                                     <linearGradient id="A" x2="50%" x1="50%" y2="100%" y1="0%">
                                                         <stop stopColor="#111d2e" offset="0%"/>
@@ -700,16 +701,28 @@ export default class MujProfil extends React.Component {
                                     </div>
                                     <div style={{position: "relative", padding: "10px"}}>
                                         {/*@ts-ignore*/}
-                                        <md-filled-button style={{ fontFamily: InterFont.style.fontFamily, fontWeight: "400", padding: "10px", "--_container-color": red[600], }}>
-                                            <div style={{ display: "flex", flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "center", gap: "5px"}}>
-                                                <PersonRemoveIcon style={{ fontSize: "18px" }}/>
-                                                <p style={{ fontSize: "14px" }}>Odpojit Účet</p>
+                                        <md-filled-button style={{
+                                            fontFamily: InterFont.style.fontFamily,
+                                            fontWeight: "400",
+                                            padding: "10px",
+                                            "--_container-color": red[600],
+                                        }}>
+                                            <div style={{
+                                                display: "flex",
+                                                flexDirection: "row",
+                                                flexWrap: "nowrap",
+                                                alignItems: "center",
+                                                justifyContent: "center",
+                                                gap: "5px"
+                                            }}>
+                                                <PersonRemoveIcon style={{fontSize: "18px"}}/>
+                                                <p style={{fontSize: "14px"}}>Odpojit Účet</p>
                                             </div>
-                                        {/*@ts-ignore*/}
+                                            {/*@ts-ignore*/}
                                         </md-filled-button>
                                     </div>
                                 </div>
-                            </div>
+                            </div> : ""}
                             <div
                                 style={{
                                     border: "none",

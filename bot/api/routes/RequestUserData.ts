@@ -8,7 +8,7 @@ const RequestUserData = async () => {
         const RequestCookie = Request.headers.cookie;
 
         const UserData = await UserSchema.findOne({ "web.userAccessToken": getCookieFromSrc("UAT", `${RequestCookie}`) })
-        if(UserData) {
+        if(UserData && UserData.guildId) {
             const GuildMember = Discord.guilds.cache.get(UserData.guildId)?.members.cache.get(UserData.userId)
             Response.send({
                 userInfo: {
