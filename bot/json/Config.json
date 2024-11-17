@@ -6,7 +6,7 @@
     "Debug": true,
     "ClientId": "1247561231322058853",
     "ClientSecret": "XRQSvdUG-OG9P3ys2xl6B79N5dAhwR4b",
-    "ExpressPort": 3001,
+    "ExpressPort": 25009,
     "DeveloperId": "900801159424512020",
     "SQL": {
       "Host": "camelot.vagonbrei.eu",
@@ -15,6 +15,6 @@
       "Port": 3306,
       "DatabaseName": "s6208_main"
     },
-    "SteamApiKey" : "C87BD8EECDA58DB9305E9D8A4ABAD03C"
+    "SteamApiKey" : "C974F1146A79B55219E5EC3F9CE55088"
   }
 }

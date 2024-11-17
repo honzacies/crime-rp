@@ -49,7 +49,7 @@ export interface UserData {
 const AuthorizeURL = "https://discord.com/oauth2/authorize"
 const ClientId = Config.ClientInfo.ClientId
 const ClientSecret = Config.ClientInfo.ClientSecret
-const RedirectURI = "https://www.crimeroleplay.cz/api/HandleDiscordAuth"
+const RedirectURI = "https://crimeroleplay.cz/api/HandleDiscordAuth"
 
 export async function GenerateAuthURL() {
     const ResponseType = "code"
