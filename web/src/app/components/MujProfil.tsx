@@ -321,7 +321,7 @@ export default class MujProfil extends React.Component {
                                                                 alignItems: "center",
                                                                 border: "1px solid " + Role.color + "80",
                                                                 background: `${Role.color}80`,
-                                                                padding: "5px",
+                                                                padding: "2px 5px",
                                                                 width: "fit-content",
                                                                 borderRadius: "10px",
                                                             }}
@@ -366,112 +366,6 @@ export default class MujProfil extends React.Component {
                                             }}>
                                             </Skeleton>
                                         </div>}
-                                        <div style={{paddingTop: "10px"}}></div>
-                                        {this.state.apiResponse.discord.activities.length > 0 ? <div
-                                            style={{
-                                                borderRadius: "10px",
-                                                background: grey[900],
-                                                padding: "10px"
-                                            }}
-                                        >
-                                            {this.state.isLoaded ? <h1
-                                                style={{
-                                                    color: "white",
-                                                    fontWeight: "400",
-                                                    fontSize: "16px",
-                                                }}
-                                            >
-                                                {this.state.apiResponse.discord.userStatus.activities.length > 0 ? this.state.apiResponse.discord.userStatus.activities[0] ? `${activityTypes[this.state.apiResponse.discord.userStatus.activities[0].type]} ${this.state.apiResponse.discord.userStatus
-                                                    .activities[0].name}` : "" : ""}
-                                            </h1> : <Skeleton variant="text" sx={{
-                                                bgcolor: "#ffffff40",
-                                                fontSize: "16px",
-                                                fontWeight: "400",
-                                                width: "100px",
-                                                height: "30px"
-                                            }}></Skeleton>}
-                                            <div
-                                                style={{
-                                                    marginTop: "10px",
-                                                    background: "#2e2e2e",
-                                                    padding: "10px",
-                                                    borderRadius: "8px",
-                                                    display: "flex",
-                                                    flexDirection: "row",
-                                                    gap: "15px",
-                                                    alignItems: "center",
-                                                }}
-                                            >
-                                                <div>
-                                                    {this.state.isLoaded ?
-                                                        <img className={styles.forceImageShow} onError={(event) => {
-                                                            // @ts-ignore
-                                                            event.target.src = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/wcAAgEB/ovE5sUAAAAASUVORK5CYII="
-                                                        }}
-                                                             src={
-                                                                 this.state.apiResponse.discord.userStatus.activities[0] && this.state.apiResponse.discord.userStatus.activities[0].assets.largeImage ? this.state.apiResponse.discord.userStatus.activities[0].assets.largeImage
-                                                                     .replace(
-                                                                         "spotify:",
-                                                                         "https://i.scdn.co/image/"
-                                                                     )
-                                                                     .includes("https/")
-                                                                     ? "https://" +
-                                                                     this.state.apiResponse.discord.userStatus.activities[0].assets.largeImage.split(
-                                                                         "https/"
-                                                                     )[1]
-                                                                     : this.state.apiResponse.discord.userStatus.activities[0].assets.largeImage.replace(
-                                                                         "spotify:",
-                                                                         "https://i.scdn.co/image/"
-                                                                     ) : ""
-                                                             }
-                                                             style={{borderRadius: "5px"}}
-                                                             width={80}
-                                                             height={80}
-                                                             alt="image"
-                                                        /> : <Skeleton variant="rounded" sx={{
-                                                            width: "80px",
-                                                            height: "80px",
-                                                            bgcolor: "#ffffff40",
-                                                            borderRadius: "5px"
-                                                        }}></Skeleton>}
-                                                </div>
-                                                <div>
-                                                    {this.state.isLoaded ? <h2
-                                                        style={{
-                                                            fontSize: "16px",
-                                                            fontWeight: "500",
-                                                            width: "160px"
-                                                        }}
-                                                    >
-                                                        {
-                                                            this.state.apiResponse.discord.userStatus.activities[0] && this.state.apiResponse.discord.userStatus
-                                                                .activities[0].details ? formatString(this.state.apiResponse.discord.userStatus
-                                                                .activities[0].details, 50) : ""
-                                                        }
-                                                    </h2> : <Skeleton variant="text" sx={{
-                                                        fontSize: "14px",
-                                                        fontWeight: "500",
-                                                        bgcolor: "#ffffff40",
-                                                        width: "160px"
-                                                    }}></Skeleton>}
-                                                    {this.state.isLoaded ? <p
-                                                        style={{
-                                                            fontSize: "12px",
-                                                            fontWeight: "400",
-                                                        }}
-                                                    >
-                                                        {this.state.apiResponse.discord.userStatus.activities[0] && formatString(this.state.apiResponse.discord.userStatus.activities[0].state, 40) ? this.state.apiResponse.discord.userStatus.activities[0].state
-                                                            .split(";")
-                                                            .join(",") : ""}
-                                                    </p> : <Skeleton variant="text" sx={{
-                                                        fontSize: "12px",
-                                                        bgcolor: "#ffffff20",
-                                                        width: "100px",
-                                                        fontWeight: "400"
-                                                    }}></Skeleton>}
-                                                </div>
-                                            </div>
-                                        </div> : ""}
                                         <div
                                             style={{
                                                 display: "flex",
@@ -723,7 +617,13 @@ export default class MujProfil extends React.Component {
                                         </md-filled-button>
                                     </div>
                                 </div>
-                            </div> : ""}
+                            </div> : <div style={{ width: "350px", borderRadius: "8px", border: "1px solid #2e2e2e", height: "565px", padding: "10px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+                                <div style={{ position: "relative" }}>
+                                    <h1 style={{ textAlign: "center", fontSize: "22px" }}>Nemáš propojený Steam!</h1>
+                                    <p style={{ textAlign: "center", fontSize: "14px", width: "300px" }}>Nemáš propojený Steam. Propoj si ho ještě dnes pro ověření svého účtu!</p>
+                                    
+                                </div>
+                            </div>}
                             <div
                                 style={{
                                     border: "none",

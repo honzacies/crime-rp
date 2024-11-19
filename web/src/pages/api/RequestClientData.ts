@@ -9,13 +9,15 @@ const Handler = async (Request: NextApiRequest, Response: NextApiResponse) => {
             return Response.send(401)
         }
 
-        axios.post(config.apiURL + "/RequestClientData", {
-            sId: getCookieFromSrc("sId", Request.headers.cookie),
+        axios.get(config.apiURL + "/RequestClientData", {
+            headers: {
+                "cookie" : Request.headers.cookie
+            }
         }).then((ApiRequest) => {
             Response.status(ApiRequest.status).send(ApiRequest.data)
         }).catch((err) => {
             if(err) {
-                Response.send(err)
+                Response.status(500).send(err)
             }
         })
     } else {

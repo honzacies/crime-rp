@@ -12,14 +12,6 @@
     padding: 5px;
 }
 
-.topLineBackground {
-    width: 100%;
-    position: relative;
-    top: 0;
-    left: 0;
-    height: fit-content;
-}
-
 .topLineServerStatus {
     display: flex;
     gap: 10px;
@@ -40,7 +32,6 @@
     position: absolute;
     border-top: 1px solid #1e1e1e;
     border-bottom: 1px solid #1e1e1e;
-    box-sizing: 0 0 20px 5px #1e1e1e;
 }
 
 .titleBarBottom {
@@ -60,7 +51,8 @@
 .titleBarOptions {
     display: flex;
     flex-direction: row;
-    align-items: flex-start;
+    align-items: center;
+    gap: 5px;
     height: 75px;
 }
 

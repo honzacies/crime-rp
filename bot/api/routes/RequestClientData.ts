@@ -4,10 +4,11 @@ import { Express, ExpressServer } from "../classes/Server";
 import Package from "../../package.json"
 import ms from "ms";
 import {SessionSchema} from "../database/SessionSchema";
+import {getCookieFromSrc} from "../utils/CookieManager";
 
 const RequestClientData = async () => {
-    ExpressServer.post("/RequestClientData", async (Request: Express.Request, Response: Express.Response) => {
-        if(!Request.body.sId) {
+    ExpressServer.get("/RequestClientData", async (Request: Express.Request, Response: Express.Response) => {
+        if(!Request.headers.cookie) {
             Response.status(401)
             return
         }
@@ -33,7 +34,7 @@ const RequestClientData = async () => {
         };
 
         const MemoryUsage = getMemoryUsage()
-        const SessionData = await SessionSchema.findOne({ "sessionToken": Request.body.sId })
+        const SessionData = await SessionSchema.findOne({ "sessionToken": getCookieFromSrc("sId", Request.headers.cookie) })
 
         if(SessionData) {
             const UserData = await UserSchema.findOne({ userId: SessionData.ownerId })
@@ -59,7 +60,7 @@ const RequestClientData = async () => {
 
             }
         } else {
-            Response.status(404)
+            Response.status(403)
             return
         }
     })

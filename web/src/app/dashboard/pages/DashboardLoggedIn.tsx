@@ -51,8 +51,6 @@ export default function DashboardLoggedIn(this: any, json: any) {
                     height: "calc(100% - 20px)",
                     background: "transparent"
                 }}>
-                    <UserLoggedInDashboardWidget json={json.json} color={color} ShowLogoutButton={true}/>
-                    <DashboardMenuComponent color={color} sectionContainerRef={sectionContainerRef}/>
                 </div>
             </div>
             <div ref={sectionContainerRef as LegacyRef<HTMLDivElement>} style={{
