@@ -16,6 +16,11 @@
       "DatabaseName": "s6208_main"
     },
     "SteamApiKey" : "C974F1146A79B55219E5EC3F9CE55088",
-    "NameDayApiURL" : "https://nameday.abalin.net/api/V1/today/"
+    "NameDayApiURL" : "https://nameday.abalin.net/api/V1/today/",
+    "GithubWebhook" : {
+      "IsEnabled" : true,
+      "Secret" : "G9x@kL#fY8%zRp3t&4s!WqV1n^uM",
+      "DiscordWebhookUrl" : "https://discord.com/api/webhooks/1309258075059781683/8INoMB62uztTeUbSftbCENl_FIz4RPSeNL17cpmfgfVMhM7yUui7SN7Mx93W_i5-wrUz"
+    }
   }
 }
