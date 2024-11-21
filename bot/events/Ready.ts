@@ -5,8 +5,9 @@ import SetupVoicePlayer from "../utils/VoicePlayer"
 import LoadGuildsInviteManager from "../utils/InviteManager"
 import LoadCommands from "../utils/CommandLoader"
 import {ConfigSchema} from "../database/ConfigSchema";
+import ServerStats from "../utils/ServerStats";
+import AutoNameday from "../utils/AutoNameday";
 
-const CountingChannelId = "1291769098338042012"
 const UseVoicePlayer = false
 
 export default () => {
@@ -37,6 +38,14 @@ export default () => {
                 } else {
                     Console.logError(`[Ready -> VoicePlayer] Nebyl nalezen joinChannelId`)
                 }
+            }
+
+            if(ClientConfig?.ServerStats?.isEnabled) {
+                await ServerStats()
+            }
+
+            if(ClientConfig?.AutoNameday?.isEnabled) {
+                await AutoNameday()
             }
         }
 

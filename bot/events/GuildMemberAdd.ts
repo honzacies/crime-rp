@@ -40,7 +40,6 @@ export default () => {
 
             if (!WelcomeChannel) {
                 Console.logError("[GuildMemberAdd] Welcome kanál nenalezen");
-                return;
             }
 
             const NewInvites = await GuildMember.guild.invites.fetch();
@@ -55,9 +54,24 @@ export default () => {
                 return Invite.uses > Number(NewInvites.get(Invite.code)?.uses || 0)
             })
 
+            if(WelcomerConfig?.addRoleToMember) {
+                if(WelcomerConfig?.addRoleId) {
+                    const RoleToAdd = GuildMember.guild.roles.cache.get(WelcomerConfig?.addRoleId);
+                    if(RoleToAdd) {
+                        await GuildMember.roles.add(RoleToAdd, `Welcomer`).catch((e) => { if(e) return })
+                    } else {
+                        Console.logError(`[GuildMemberAdd] Role s ID ${WelcomerConfig?.addRoleId} nenalezena!`)
+                    }
+                } else {
+                    Console.logError(`[GuildMemberAdd] Chybí addRoleId`)
+                }
+            }
+
             if(ClientConfig?.Welcomer?.sendWelcomeMessage) {
                 if(ClientConfig?.Welcomer?.joinMessage?.classic?.send === true) {
-                    await WelcomeChannel.send({ content: replacePlaceholders(ClientConfig?.Welcomer?.joinMessage?.classic?.content || "") })
+                    if(WelcomeChannel) {
+                        await WelcomeChannel.send({ content: replacePlaceholders(ClientConfig?.Welcomer?.joinMessage?.classic?.content || "") })
+                    }
                 } else {
                     const WelcomeEmbed = new EmbedBuilder()
                         .setTitle(replacePlaceholders(WelcomerConfig?.joinMessage?.embed?.title || ""))
@@ -72,7 +86,9 @@ export default () => {
                     if (GuildMember.user.bannerURL({ forceStatic: false })) WelcomeEmbed.setImage(GuildMember.user.bannerURL({ forceStatic: false }) || null)
                     if (GuildMember.user.displayAvatarURL({ forceStatic: false })) WelcomeEmbed.setThumbnail(GuildMember.user.displayAvatarURL({ forceStatic: false }) || null)
 
-                    await WelcomeChannel.send({embeds: [WelcomeEmbed], content: `<@${GuildMember.user.id}>`})
+                    if(WelcomeChannel) {
+                        await WelcomeChannel.send({embeds: [WelcomeEmbed], content: `<@${GuildMember.user.id}>`})
+                    }
                 }
             }
         }

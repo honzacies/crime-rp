@@ -15,6 +15,7 @@
       "Port": 3306,
       "DatabaseName": "s6208_main"
     },
-    "SteamApiKey" : "C974F1146A79B55219E5EC3F9CE55088"
+    "SteamApiKey" : "C974F1146A79B55219E5EC3F9CE55088",
+    "NameDayApiURL" : "https://nameday.abalin.net/api/V1/today/"
   }
 }

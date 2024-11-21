@@ -44,7 +44,8 @@ interface JSONInterface {
             activities: any,
         },
         guildMemberRoles: { color: string, name: string }[] | undefined,
-        authorizedAt: Date | undefined
+        authorizedAt: Date | undefined,
+        isOnGuild: boolean,
     },
     isSteamLinked: boolean,
     steam: {
@@ -93,7 +94,8 @@ const RequestUserData = async () => {
                         color: Role.hexColor,
                         name: Role.name
                     })),
-                    authorizedAt: UserData.web?.usedInvite?.usedAt || undefined
+                    authorizedAt: UserData.web?.usedInvite?.usedAt || undefined,
+                    isOnGuild: GuildMember !== undefined
                 },
                 isSteamLinked: !!UserData.web?.steamUserData?.authorizedAt,
                 steam: {

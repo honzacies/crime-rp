@@ -81,6 +81,21 @@ const Srv = Server.listen(Config.ClientInfo.ExpressPort, async () => {
     })
 })
 
+process.on("uncaughtException", (message) => {
+    Logger.logError(`[Uncaught Exception]: ${message}`)
+    return
+})
+
+process.on("uncaughtExceptionMonitor", (message) => {
+    Logger.logError(`[Uncaught Exception Monitor]: ${message}`)
+    return
+})
+
+process.on("unhandledRejection", (message) => {
+    Logger.logError(`[Unhandled Rejection]: ${message}`)
+    return
+})
+
 export {
     Discord as Discord,
     Config as Config,

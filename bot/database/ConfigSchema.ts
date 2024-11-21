@@ -2,166 +2,187 @@ import mongoose from "mongoose";
 
 export const Config = new mongoose.Schema({
     AntiGhostPing: {
-        isEnabled: { type: Boolean, required: false },
-        whenFlagUserMentions: { type: Number, required: false },
-        whenFlagAtLeastMentions: { type: Number, required: false },
-        muteUser: { type: Boolean, required: false },
-        whenMute: { type: Number, required: false },
-        muteReason: { type: String, required: false },
-        muteDurationMinutes: { type: Number, required: false },
+        isEnabled: { type: Boolean, required: true },
+        whenFlagUserMentions: { type: Number, required: true },
+        whenFlagAtLeastMentions: { type: Number, required: true },
+        muteUser: { type: Boolean, required: true },
+        whenMute: { type: Number, required: true },
+        muteReason: { type: String, required: true },
+        muteDurationMinutes: { type: Number, required: true },
         sendUserEmbed: {
-            send: { type: Boolean, required: false },
+            send: { type: Boolean, required: true },
             content: {
-                title: { type: String, required: false },
-                description: { type: String, required: false },
-                color: { type: String, required: false },
-                timestamp: { type: Boolean, required: false },
+                title: { type: String, required: true },
+                description: { type: String, required: true },
+                color: { type: String, required: true },
+                timestamp: { type: Boolean, required: true },
                 footer: {
-                    text: { type: String, required: false },
-                    iconUrl: { type: String, required: false }
+                    text: { type: String, required: true },
+                    iconUrl: { type: String, required: true }
                 }
             }
         }
     },
     AntiLink: {
-        isEnabled: { type: Boolean, required: false },
-        muteUser: { type: Boolean, required: false },
-        deleteMessage: { type: Boolean, required: false },
-        inviteCheckRegex: { type: String, required: false },
-        urlCheckRegex: { type: String, required: false },
-        flagOnlyInvites: { type: Boolean, required: false },
-        flagAllLinks: { type: Boolean, required: false },
-        whenMute: { type: Number, required: false },
-        disableInTickets: { type: Boolean, required: false },
-        allowLinksInChannels: { type: Array, required: false },
-        allowInvitesInChannels: { type: Array, required: false }
+        isEnabled: { type: Boolean, required: true },
+        muteUser: { type: Boolean, required: true },
+        deleteMessage: { type: Boolean, required: true },
+        inviteCheckRegex: { type: String, required: true },
+        urlCheckRegex: { type: String, required: true },
+        flagOnlyInvites: { type: Boolean, required: true },
+        flagAllLinks: { type: Boolean, required: true },
+        whenMute: { type: Number, required: true },
+        disableInTickets: { type: Boolean, required: true },
+        allowLinksInChannels: { type: Array, required: true },
+        allowInvitesInChannels: { type: Array, required: true }
     },
     AntiSpam: {
-        isEnabled: { type: Boolean, required: false },
-        whenFlagSimilarity: { type: Number, required: false },
-        muteUser: { type: Boolean, required: false },
-        whenMute: { type: Number, required: false },
-        muteReason: { type: String, required: false },
+        isEnabled: { type: Boolean, required: true },
+        whenFlagSimilarity: { type: Number, required: true },
+        muteUser: { type: Boolean, required: true },
+        whenMute: { type: Number, required: true },
+        muteReason: { type: String, required: true },
         mutedMessage: {
             classic: {
-                send: { type: Boolean, required: false },
-                content: { type: String, required: false }
+                send: { type: Boolean, required: true },
+                content: { type: String, required: true }
             },
             embed: {
-                send: { type: Boolean, required: false },
+                send: { type: Boolean, required: true },
                 content: {
-                    title: { type: String, required: false },
-                    description: { type: String, required: false },
-                    color: { type: String, required: false },
-                    timestamp: { type: Boolean, required: false },
+                    title: { type: String, required: true },
+                    description: { type: String, required: true },
+                    color: { type: String, required: true },
+                    timestamp: { type: Boolean, required: true },
                     footer: {
-                        text: { type: String, required: false },
-                        iconUrl: { type: String, required: false }
+                        text: { type: String, required: true },
+                        iconUrl: { type: String, required: true }
                     }
                 }
             }
         },
-        muteDurationMinutes: { type: Number, required: false },
-        disableInTickets: { type: Boolean, required: false },
-        excludeChannels: { type: Array, required: false }
+        muteDurationMinutes: { type: Number, required: true },
+        disableInTickets: { type: Boolean, required: true },
+        excludeChannels: { type: Array, required: true }
     },
-    BoostHandler: {
-        isEnabled: { type: Boolean, required: false },
-        handleNewBoosts: { type: Boolean, required: false },
-        handleRemovedBoosts: { type: Boolean, required: false },
-        sendNewBoostMessage: { type: Boolean, required: false },
-        sendRemovedBoostMessage: { type: Boolean, required: false },
-        boostRoleId: { type: String, required: false },
-        boostChannelId: { type: String, required: false },
-        boostAddedMessage: {
+    AutoNameday: {
+        isEnabled: { type: Boolean, required: true },
+        channelId: { type: String, required: true },
+        namedayMessage: {
             classic: {
-                send: { type: Boolean, required: false },
-                content: { type: String, required: false }
+                send: { type: Boolean, required: true },
+                content: { type: String, required: true },
             },
             embed: {
-                title: { type: String, required: false },
-                description: { type: String, required: false },
-                color: { type: String, required: false },
-                timestamp: { type: Boolean, required: false },
+                send: { type: Boolean, required: true },
+                title: { type: String, required: true },
+                description: { type: String, required: true },
+                color: { type: String, required: true },
+                timestamp: { type: Boolean, required: true },
                 footer: {
-                    text: { type: String, required: false },
-                    iconUrl: { type: String, required: false }
+                    text: { type: String, required: true },
+                    iconUrl: { type: String, required: true },
+                }
+            }
+        }
+    },
+    BoostHandler: {
+        isEnabled: { type: Boolean, required: true },
+        handleNewBoosts: { type: Boolean, required: true },
+        handleRemovedBoosts: { type: Boolean, required: true },
+        sendNewBoostMessage: { type: Boolean, required: true },
+        sendRemovedBoostMessage: { type: Boolean, required: true },
+        boostRoleId: { type: String, required: true },
+        boostChannelId: { type: String, required: true },
+        boostAddedMessage: {
+            classic: {
+                send: { type: Boolean, required: true },
+                content: { type: String, required: true }
+            },
+            embed: {
+                title: { type: String, required: true },
+                description: { type: String, required: true },
+                color: { type: String, required: true },
+                timestamp: { type: Boolean, required: true },
+                footer: {
+                    text: { type: String, required: true },
+                    iconUrl: { type: String, required: true }
                 }
             }
         },
         boostRemovedMessage: {
             classic: {
-                send: { type: Boolean, required: false },
-                content: { type: String, required: false }
+                send: { type: Boolean, required: true },
+                content: { type: String, required: true }
             },
             embed: {
-                title: { type: String, required: false },
-                description: { type: String, required: false },
-                color: { type: String, required: false },
-                timestamp: { type: Boolean, required: false },
+                title: { type: String, required: true },
+                description: { type: String, required: true },
+                color: { type: String, required: true },
+                timestamp: { type: Boolean, required: true },
                 footer: {
-                    text: { type: String, required: false },
-                    iconUrl: { type: String, required: false }
+                    text: { type: String, required: true },
+                    iconUrl: { type: String, required: true }
                 }
             }
         }
     },
     Counting: {
-        isEnabled: { type: Boolean, required: false },
-        channelId: { type: String, required: false },
-        correctEmoji: { type: String, required: false },
-        wrongEmoji: { type: String, required: false },
-        reactToWrongNumber: { type: Boolean, required: false },
-        reactToCorrectNumber: { type: Boolean, required: false },
+        isEnabled: { type: Boolean, required: true },
+        channelId: { type: String, required: true },
+        correctEmoji: { type: String, required: true },
+        wrongEmoji: { type: String, required: true },
+        reactToWrongNumber: { type: Boolean, required: true },
+        reactToCorrectNumber: { type: Boolean, required: true },
         wrongNumberMessage: {
             classic: {
-                send: { type: Boolean, required: false },
-                content: { type: String, required: false }
+                send: { type: Boolean, required: true },
+                content: { type: String, required: true }
             },
             embed: {
-                send: { type: Boolean, required: false },
-                title: { type: String, required: false },
-                description: { type: String, required: false },
-                color: { type: String, required: false },
-                timestamp: { type: Boolean, required: false },
+                send: { type: Boolean, required: true },
+                title: { type: String, required: true },
+                description: { type: String, required: true },
+                color: { type: String, required: true },
+                timestamp: { type: Boolean, required: true },
                 footer: {
-                    text: { type: String, required: false },
-                    iconUrl: { type: String, required: false }
+                    text: { type: String, required: true },
+                    iconUrl: { type: String, required: true }
                 }
             }
         }
     },
     CrimeRoleplay: {
-        isEnabled: { type: Boolean, required: false },
-        targetedString: { type: String, required: false },
-        emoji: { type: String, required: false }
+        isEnabled: { type: Boolean, required: true },
+        targetedString: { type: String, required: true },
+        emoji: { type: String, required: true }
     },
     Leveling: {
-        channelId: { type: String, required: false },
-        isEnabled: { type: Boolean, required: false },
-        sendLevelUpMessage: { type: Boolean, required: false },
+        channelId: { type: String, required: true },
+        isEnabled: { type: Boolean, required: true },
+        sendLevelUpMessage: { type: Boolean, required: true },
         levelUpRoles: [{
-            level: { type: Number, required: false },
-            roleId: { type: String, required: false }
+            level: { type: Number, required: true },
+            roleId: { type: String, required: true }
         }],
         levelUpMessage: {
             classic: {
-                send: { type: Boolean, required: false },
-                content: { type: String, required: false }
+                send: { type: Boolean, required: true },
+                content: { type: String, required: true }
             },
             embed: {
-                send: { type: Boolean, required: false },
-                title: { type: String, required: false },
-                description: { type: String, required: false },
-                color: { type: String, required: false },
-                timestamp: { type: Boolean, required: false },
+                send: { type: Boolean, required: true },
+                title: { type: String, required: true },
+                description: { type: String, required: true },
+                color: { type: String, required: true },
+                timestamp: { type: Boolean, required: true },
                 footer: {
-                    text: { type: String, required: false },
-                    iconUrl: { type: String, required: false }
+                    text: { type: String, required: true },
+                    iconUrl: { type: String, required: true }
                 }
             }
         },
-        stackRoles: { type: Boolean, required: false },
+        stackRoles: { type: Boolean, required: true },
         xpDrops: {
             minimalXpDrops: { type: Number, required: true },
             maximalXpDrops: { type: Number, required: true },
@@ -175,104 +196,119 @@ export const Config = new mongoose.Schema({
             channelId: { type: String, required: true },
             logMessage: {
                 classic: {
-                    send: { type: Boolean, required: false },
-                    content: { type: String, required: false }
+                    send: { type: Boolean, required: true },
+                    content: { type: String, required: true }
                 },
                 embed: {
-                    send: { type: Boolean, required: false },
-                    title: { type: String, required: false },
-                    description: { type: String, required: false },
-                    color: { type: String, required: false },
-                    timestamp: { type: Boolean, required: false },
+                    send: { type: Boolean, required: true },
+                    title: { type: String, required: true },
+                    description: { type: String, required: true },
+                    color: { type: String, required: true },
+                    timestamp: { type: Boolean, required: true },
                     footer: {
-                        text: { type: String, required: false },
-                        iconUrl: { type: String, required: false }
+                        text: { type: String, required: true },
+                        iconUrl: { type: String, required: true }
                     }
                 }
             }
         },
         edited: {
-            isEnabled: { type: Boolean, required: false },
-            channelId: { type: String, required: false },
+            isEnabled: { type: Boolean, required: true },
+            channelId: { type: String, required: true },
             logMessage: {
                 classic: {
-                    send: { type: Boolean, required: false },
-                    content: { type: String, required: false }
+                    send: { type: Boolean, required: true },
+                    content: { type: String, required: true }
                 },
                 embed: {
-                    send: { type: Boolean, required: false },
-                    title: { type: String, required: false },
-                    description: { type: String, required: false },
-                    color: { type: String, required: false },
-                    timestamp: { type: Boolean, required: false },
+                    send: { type: Boolean, required: true },
+                    title: { type: String, required: true },
+                    description: { type: String, required: true },
+                    color: { type: String, required: true },
+                    timestamp: { type: Boolean, required: true },
                     footer: {
-                        text: { type: String, required: false },
-                        iconUrl: { type: String, required: false }
+                        text: { type: String, required: true },
+                        iconUrl: { type: String, required: true }
                     }
                 }
             }
         }
     },
+    Roles: {
+        whitelistedRoleId: { type: String, required: true }
+    },
+    ServerStats: {
+        channels: [
+            {
+                channelId: { type: String, required: true },
+                channelName: { type: String, required: true },
+                track: { type: String, required: true },
+            }
+        ],
+        isEnabled: { type: Boolean, required: true }
+    },
     Tickets: {
         tvorbaTicketuModal: {
-            title: { type: String, required: false },
-            label: { type: String, required: false },
-            style: { type: Number, required: false },
-            minLength: { type: Number, required: false },
-            maxLength: { type: Number, required: false },
+            title: { type: String, required: true },
+            label: { type: String, required: true },
+            style: { type: Number, required: true },
+            minLength: { type: Number, required: true },
+            maxLength: { type: Number, required: true },
         },
-        currentTicketIndex: { type: Number, required: false },
-        ticketCategoryId: { type: String, required: false },
-        supportRoles: { type: Array, required: false },
-        ticketChannelName: { type: String, required: false },
+        currentTicketIndex: { type: Number, required: true },
+        ticketCategoryId: { type: String, required: true },
+        supportRoles: { type: Array, required: true },
+        ticketChannelName: { type: String, required: true },
         ticketCreatedMessage: {
             classic: {
-                send: { type: Boolean, required: false },
-                content: { type: String, required: false }
+                send: { type: Boolean, required: true },
+                content: { type: String, required: true }
             },
             embed: {
-                send: { type: Boolean, required: false },
-                title: { type: String, required: false },
-                description: { type: String, required: false },
-                color: { type: String, required: false },
-                timestamp: { type: Boolean, required: false },
+                send: { type: Boolean, required: true },
+                title: { type: String, required: true },
+                description: { type: String, required: true },
+                color: { type: String, required: true },
+                timestamp: { type: Boolean, required: true },
                 footer: {
-                    text: { type: String, required: false },
-                    iconUrl: { type: String, required: false }
+                    text: { type: String, required: true },
+                    iconUrl: { type: String, required: true }
                 }
             }
         },
         validCategories: [
-            { name: { type: String, required: false }, id: { type: String, required: false } }
+            { name: { type: String, required: true }, id: { type: String, required: true } }
         ]
     },
     VoicePlayer: {
-        isEnabled: { type: Boolean, required: false },
-        joinChannelId: { type: String, required: false }
+        isEnabled: { type: Boolean, required: true },
+        joinChannelId: { type: String, required: true }
     },
     Welcomer: {
-        isEnabled: { type: Boolean, required: false },
-        sendWelcomeMessage: { type: Boolean, required: false },
-        welcomeMessageChannel: { type: String, required: false },
-        sendLeaveMessage: { type: Boolean, required: false },
-        leaveMessageChannel: { type: String, required: false },
+        isEnabled: { type: Boolean, required: true },
+        sendWelcomeMessage: { type: Boolean, required: true },
+        welcomeMessageChannel: { type: String, required: true },
+        sendLeaveMessage: { type: Boolean, required: true },
+        leaveMessageChannel: { type: String, required: true },
         joinMessage: {
             classic: {
-                send: { type: Boolean, required: false },
-                content: { type: String, required: false }
+                send: { type: Boolean, required: true },
+                content: { type: String, required: true }
             },
             embed: {
-                send: { type: Boolean, required: false },
-                title: { type: String, required: false },
-                description: { type: String, required: false },
-                color: { type: String, required: false },
-                timestamp: { type: Boolean, required: false },
+                send: { type: Boolean, required: true },
+                title: { type: String, required: true },
+                description: { type: String, required: true },
+                color: { type: String, required: true },
+                timestamp: { type: Boolean, required: true },
                 footer: {
-                    text: { type: String, required: false },
-                    iconUrl: { type: String, required: false }
+                    text: { type: String, required: true },
+                    iconUrl: { type: String, required: true }
                 }
             }
-        }
+        },
+        addRoleToMember: { type: Boolean, required: true },
+        addRoleId: { type: String, required: true }
     }
 })
 
