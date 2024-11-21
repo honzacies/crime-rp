@@ -37,3 +37,8 @@ a {
 .sharp {
   --md-icon-font: 'Material Symbols Sharp';
 }
+
+::marker {
+  color: "#fcdbd6";
+  content: "•"
+}

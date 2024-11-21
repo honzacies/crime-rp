@@ -1,21 +1,665 @@
 "use client";
-import Titlebar from "./components/Titlebar";
-import Mainpage from "./components/Mainpage";
-import AboutUs from "./components/AboutUs"
+import TitlebarStyles from "./components/css/Titlebar.module.css";
+import React, {createRef} from "react";
+import getCookie from "@/app/utils/CookieManager";
+import axios from "axios";
+import Image from "next/image";
+import TitlebarOption from "@/app/components/TitlebarOption";
+import {InterFont} from "@/app/utils/InterFont";
+import "@material/web/list/list-item.js";
+import "@material/web/menu/menu.js";
+import "@material/web/menu/menu-item.js";
+import "@material/web/button/outlined-button.js";
+import "@material/web/icon/icon.js";
+import "@material/web/button/filled-button.js";
+import {Avatar} from "@mui/material";
+import {FastAverageColor} from "fast-average-color";
+import DomuContent from "@/app/components/Domu";
 
-import styles from "./page.module.css";
-import Footer from "./components/Footer";
+interface HomepageAppState {
+    Titlebar: {
+        ClickableButtons: {
+            MenuDomuButton: boolean,
+            MenuServeryButton: boolean,
+            MenuPravidlaButton: boolean,
+            MenuBanlistButton: boolean,
+            MenuVIPButton: boolean,
+            MenuKontaktButton: boolean,
+            MenuVybaveniButton: boolean,
+        },
+        AuthorizeDiscordButton: {
+            hasLink: boolean,
+            link: string,
+            isShown: boolean
+        },
+        LoggedAs: {
+            MenuUserColor: string,
+            MenuOpened: boolean,
+            Authenticated: boolean,
+            UserInfo: {
+                isSteamLinked: boolean,
+                permissions: {
+                    isDeveloper: boolean,
+                    viewDashboard: boolean,
+                },
+                discordProfile: {
+                    avatar: string,
+                    displayHexColor: string,
+                    displayName: string,
+                    username: string
+                }
+            }
+        }
+    }
+}
 
-export default function Home() {
-  return (
-    <div>
-      <div className={styles.background}>
-        <img src="./img/bg.jpg"></img>
-      </div>
-      <Mainpage />
-      <Titlebar />
-      <AboutUs />
-      <Footer />
-    </div>
-  );
+export default class Home extends React.Component {
+    public state: HomepageAppState
+    public MenuRef: any
+    public ContainerRef: any
+
+    constructor(props: any) {
+        super(props);
+
+        this.MenuRef = createRef()
+        this.ContainerRef = createRef()
+
+        this.state = {
+            Titlebar: {
+                ClickableButtons: {
+                    MenuDomuButton: true,
+                    MenuServeryButton: false,
+                    MenuPravidlaButton: false,
+                    MenuBanlistButton: false,
+                    MenuVIPButton: false,
+                    MenuKontaktButton: false,
+                    MenuVybaveniButton: false
+                },
+                AuthorizeDiscordButton: {
+                    hasLink: false,
+                    link: "",
+                    isShown: true
+                },
+                LoggedAs: {
+                    MenuUserColor: "transparent",
+                    MenuOpened: false,
+                    Authenticated: false,
+                    UserInfo: {
+                        isSteamLinked: false,
+                        permissions: {
+                            isDeveloper: false,
+                            viewDashboard: false,
+                        },
+                        discordProfile: {
+                            avatar: "",
+                            displayHexColor: "",
+                            displayName: "",
+                            username: ""
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    componentDidMount() {
+        if (
+            getCookie("UAT") !== null &&
+            getCookie("UAT") !== "null" &&
+            getCookie("UAT")?.trim() !== ""
+        ) {
+            axios
+                .get("/api/RequestUserData", {
+                    headers: {Authorization: getCookie("UAT")},
+                })
+                .then((Response) => {
+                    if (Response.status !== 200) {
+                        axios
+                            .get("/api/RequestDiscordAuth")
+                            .then((Response) => {
+                                this.setState((OldState) => ({
+                                    Titlebar: {
+                                        // @ts-ignore
+                                        ...OldState.Titlebar,
+                                        AuthorizeDiscordButton: {
+                                            hasLink: true,
+                                            link: Response.data.url,
+                                            isShown: true
+                                        }
+                                    }
+                                }));
+                            })
+                            .catch((e) => {
+                                if (e) {
+                                    this.setState((OldState) => ({
+                                        Titlebar: {
+                                            // @ts-ignore
+                                            ...OldState.Titlebar,
+                                            LoggedAs: {
+                                                hasLink: false,
+                                                link: "",
+                                                isShown: true
+                                            }
+                                        }
+                                    }));
+                                }
+                            });
+                    } else {
+                        this.setState((OldState) => ({
+                            Titlebar: {
+                                // @ts-ignore
+                                ...OldState.Titlebar,
+                                LoggedAs: {
+                                    Authenticated: true,
+                                    UserInfo: {
+                                        isSteamLinked: Response.data.isSteamLinked || false,
+                                        permissions: {
+                                            isDeveloper: Response.data.permissions.isDeveloper || false,
+                                            viewDashboard: Response.data.permissions.viewDashboard || false,
+                                        },
+                                        discordProfile: {
+                                            avatar: Response.data.userInfo.avatar,
+                                            displayHexColor: Response.data.userInfo.displayHexColor,
+                                            displayName: Response.data.userInfo.displayName,
+                                            username: Response.data.userInfo.username
+                                        }
+                                    }
+                                }
+                            }
+                        }));
+
+                        if (Response.data.userInfo.avatar) {
+                            const fac = new FastAverageColor()
+                            fac.getColorAsync(Response.data.userInfo.avatar).then((PickedColor) => {
+                                this.setState((OldState) => ({
+                                    Titlebar: {
+                                        // @ts-ignore
+                                        ...OldState.Titlebar,
+                                        LoggedAs: {
+                                            // @ts-ignore
+                                            ...OldState.Titlebar.LoggedAs,
+                                            MenuUserColor: PickedColor.hex
+                                        }
+                                    }
+                                }));
+                            })
+                        }
+                    }
+                })
+                .catch((e) => {
+                    if (e) {
+                        this.setState((OldState) => ({
+                            Titlebar: {
+                                // @ts-ignore
+                                ...OldState.Titlebar,
+                                LoggedAs: {
+                                    hasLink: false,
+                                    link: "",
+                                    isShown: true
+                                }
+                            }
+                        }));
+                    }
+                });
+        } else {
+            axios
+                .get("/api/RequestDiscordAuth")
+                .then((Response) => {
+                    this.setState((OldState) => ({
+                        Titlebar: {
+                            // @ts-ignore
+                            ...OldState.Titlebar,
+                            AuthorizeDiscordButton: {
+                                hasLink: true,
+                                link: Response.data.url,
+                                isShown: true
+                            }
+                        }
+                    }));
+                })
+                .catch((e) => {
+                    if (e) {
+                        this.setState((OldState) => ({
+                            Titlebar: {
+                                // @ts-ignore
+                                ...OldState.Titlebar,
+                                LoggedAs: {
+                                    hasLink: false,
+                                    link: "",
+                                    isShown: true
+                                }
+                            }
+                        }));
+                    }
+                });
+        }
+    }
+
+    UpdateButton = (ButtonName: string) => {
+        this.setState((OldState) => ({
+            Titlebar: {
+                // @ts-ignore
+                ...OldState.Titlebar,
+                ClickableButtons: {
+                    MenuDomuButton: false,
+                    MenuServeryButton: false,
+                    MenuPravidlaButton: false,
+                    MenuBanlistButton: false,
+                    MenuVIPButton: false,
+                    MenuKontaktButton: false,
+                    MenuVybaveniButton: false,
+                    [ButtonName]: true,
+                },
+            },
+        }));
+        console.log(this.state)
+    }
+
+    handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+        this.setState({anchorEl: event.currentTarget});
+    };
+
+    handleClose = () => {
+        this.setState({anchorEl: null});
+    };
+
+    goToDashboard = () => {
+        document.location.href = "/dashboard"
+    }
+
+    viewUserProfile = () => {
+        document.location.href = "/muj-profil"
+    }
+
+    logOut = () => {
+        console.log("not yet")
+    }
+
+    render() {
+        return (
+            <div>
+                <div className={TitlebarStyles.titleBarBackground} style={{background: "#2d1b18", position: "fixed"}}>
+                    <div className={TitlebarStyles.titleBar}>
+                        <div className={TitlebarStyles.titleBarContents}>
+                            <div>
+                                <Image
+                                    src="/img/logo.png"
+                                    width="70"
+                                    height="70"
+                                    alt="server logo"
+                                />
+                            </div>
+                            <div className={TitlebarStyles.titleBarOptions}>
+                                {/*@ts-ignore*/}
+                                <TitlebarOption
+                                    title="Domů"
+                                    targetState={this.state.Titlebar.ClickableButtons.MenuDomuButton}
+                                    icon={
+                                        // @ts-ignore
+                                        <md-icon className="rounded" style={{fontSize: "22px"}}>home</md-icon>
+                                    }
+                                    iconFilled={
+                                        // @ts-ignore
+                                        <md-icon className="rounded" style={{fontSize: "22px"}} filled={true}>home</md-icon>
+                                    }
+                                    whenClick={() => {
+                                        this.setState((OldState) => ({
+                                            Titlebar: {
+                                                // @ts-ignore
+                                                ...OldState.Titlebar,
+                                                ClickableButtons: {
+                                                    MenuDomuButton: true,
+                                                    MenuServeryButton: false,
+                                                    MenuPravidlaButton: false,
+                                                    MenuBanlistButton: false,
+                                                    MenuVIPButton: false,
+                                                    MenuKontaktButton: false,
+                                                    MenuVybaveniButton: false
+                                                },
+                                            },
+                                        }));
+                                    }}
+                                >
+                                </TitlebarOption>
+                                <TitlebarOption
+                                    title="Servery"
+                                    targetState={this.state.Titlebar.ClickableButtons.MenuServeryButton}
+                                    icon={
+                                        // @ts-ignore
+                                        <md-icon className="rounded" style={{fontSize: "22px"}}>host</md-icon>
+                                    }
+                                    iconFilled={
+                                        // @ts-ignore
+                                        <md-icon className="rounded" style={{fontSize: "22px"}} filled={true}>host</md-icon>
+                                    }
+                                    whenClick={() => {
+                                        this.setState((OldState) => ({
+                                            Titlebar: {
+                                                // @ts-ignore
+                                                ...OldState.Titlebar,
+                                                ClickableButtons: {
+                                                    MenuDomuButton: false,
+                                                    MenuServeryButton: true,
+                                                    MenuPravidlaButton: false,
+                                                    MenuBanlistButton: false,
+                                                    MenuVIPButton: false,
+                                                    MenuKontaktButton: false,
+                                                    MenuVybaveniButton: false
+                                                },
+                                            },
+                                        }));
+                                        console.log(this.state)
+                                    }}>
+                                </TitlebarOption>
+                                <TitlebarOption
+                                    title="Pravidla"
+                                    targetState={this.state.Titlebar.ClickableButtons.MenuPravidlaButton}
+                                    icon={
+                                        // @ts-ignore
+                                        <md-icon className="rounded" style={{fontSize: "22px"}}>developer_guide</md-icon>
+                                    }
+                                    iconFilled={
+                                        // @ts-ignore
+                                        <md-icon className="rounded" style={{fontSize: "22px"}} filled={true}>developer_guide</md-icon>
+                                    }
+                                    whenClick={() => {
+                                        this.setState((OldState) => ({
+                                            Titlebar: {
+                                                // @ts-ignore
+                                                ...OldState.Titlebar,
+                                                ClickableButtons: {
+                                                    MenuDomuButton: false,
+                                                    MenuServeryButton: false,
+                                                    MenuPravidlaButton: true,
+                                                    MenuBanlistButton: false,
+                                                    MenuVIPButton: false,
+                                                    MenuKontaktButton: false,
+                                                    MenuVybaveniButton: false
+                                                },
+                                            },
+                                        }));
+                                    }}>
+                                </TitlebarOption>
+                                <TitlebarOption
+                                    title="Banlist"
+                                    targetState={this.state.Titlebar.ClickableButtons.MenuBanlistButton}
+                                    icon={
+                                        // @ts-ignore
+                                        <md-icon className="rounded" style={{fontSize: "22px"}}>contract_delete</md-icon>
+                                    }
+                                    iconFilled={
+                                        // @ts-ignore
+                                        <md-icon className="rounded" style={{fontSize: "22px"}} filled={true}>contract_delete</md-icon>
+                                    }
+                                    whenClick={() => {
+                                        this.setState((OldState) => ({
+                                            Titlebar: {
+                                                // @ts-ignore
+                                                ...OldState.Titlebar,
+                                                ClickableButtons: {
+                                                    MenuDomuButton: false,
+                                                    MenuServeryButton: false,
+                                                    MenuPravidlaButton: false,
+                                                    MenuBanlistButton: true,
+                                                    MenuVIPButton: false,
+                                                    MenuKontaktButton: false,
+                                                    MenuVybaveniButton: false
+                                                },
+                                            },
+                                        }));
+                                    }}>
+                                </TitlebarOption>
+                                <TitlebarOption
+                                    title="VIP"
+                                    targetState={this.state.Titlebar.ClickableButtons.MenuVIPButton}
+                                    icon={
+                                        // @ts-ignore
+                                        <md-icon className="rounded" style={{fontSize: "22px"}}>diamond</md-icon>
+                                    }
+                                    iconFilled={
+                                        // @ts-ignore
+                                        <md-icon className="rounded" style={{fontSize: "22px"}} filled={true}>diamond</md-icon>
+                                    }
+                                    whenClick={() => {
+                                        this.setState((OldState) => ({
+                                            Titlebar: {
+                                                // @ts-ignore
+                                                ...OldState.Titlebar,
+                                                ClickableButtons: {
+                                                    MenuDomuButton: false,
+                                                    MenuServeryButton: false,
+                                                    MenuPravidlaButton: false,
+                                                    MenuBanlistButton: false,
+                                                    MenuVIPButton: true,
+                                                    MenuKontaktButton: false,
+                                                    MenuVybaveniButton: false
+                                                },
+                                            },
+                                        }));
+                                    }}>
+                                </TitlebarOption>
+                                <TitlebarOption
+                                    title="Kontakt"
+                                    targetState={this.state.Titlebar.ClickableButtons.MenuKontaktButton}
+                                    icon={
+                                        // @ts-ignore
+                                        <md-icon className="rounded" style={{fontSize: "22px"}}>contacts_product</md-icon>
+                                    }
+                                    iconFilled={
+                                        // @ts-ignore
+                                        <md-icon className="rounded" style={{fontSize: "22px"}} filled={true}>contacts_product</md-icon>
+                                    }
+                                    whenClick={() => {
+                                        this.setState((OldState) => ({
+                                            Titlebar: {
+                                                // @ts-ignore
+                                                ...OldState.Titlebar,
+                                                ClickableButtons: {
+                                                    MenuDomuButton: false,
+                                                    MenuServeryButton: false,
+                                                    MenuPravidlaButton: false,
+                                                    MenuBanlistButton: false,
+                                                    MenuVIPButton: false,
+                                                    MenuKontaktButton: true,
+                                                    MenuVybaveniButton: false
+                                                },
+                                            },
+                                        }));
+                                    }}>
+                                </TitlebarOption>
+                                <TitlebarOption
+                                    title="Vybavení"
+                                    targetState={this.state.Titlebar.ClickableButtons.MenuVybaveniButton}
+                                    icon={
+                                        // @ts-ignore
+                                        <md-icon className="rounded" style={{fontSize: "22px"}}>build</md-icon>
+                                    }
+                                    iconFilled={
+                                        // @ts-ignore
+                                        <md-icon className="rounded" style={{fontSize: "22px"}} filled={true}>build</md-icon>
+                                    }
+                                    whenClick={() => {
+                                        this.setState((OldState) => ({
+                                            Titlebar: {
+                                                // @ts-ignore
+                                                ...OldState.Titlebar,
+                                                ClickableButtons: {
+                                                    MenuDomuButton: false,
+                                                    MenuServeryButton: false,
+                                                    MenuPravidlaButton: false,
+                                                    MenuBanlistButton: false,
+                                                    MenuVIPButton: false,
+                                                    MenuKontaktButton: false,
+                                                    MenuVybaveniButton: true
+                                                },
+                                            },
+                                        }));
+                                    }}>
+                                </TitlebarOption>
+                            </div>
+                            <div
+                                className={TitlebarStyles.titleBarLoginButton}
+                            >
+                                {this.state.Titlebar.LoggedAs.Authenticated ?
+                                    <span style={{position: "relative"}}>
+                                        <Avatar
+                                            id="avatar"
+                                            style={{
+                                                cursor: "pointer",
+                                                pointerEvents: "auto"
+                                            }}
+                                            alt={this.state.Titlebar.LoggedAs.UserInfo.discordProfile.username}
+                                            src={this.state.Titlebar.LoggedAs.UserInfo.discordProfile.avatar}
+                                            onClick={(e) => {
+                                               if(this.state.Titlebar.LoggedAs.MenuOpened) {
+                                                   this.setState((OldState) => ({
+                                                       Titlebar: {
+                                                           // @ts-ignore
+                                                           ...OldState.Titlebar,
+                                                           LoggedAs: {
+                                                               // @ts-ignore
+                                                               ...OldState.Titlebar.LoggedAs,
+                                                               MenuOpened: false
+                                                           }
+                                                       }
+                                                   }))
+                                               } else {
+                                                   this.setState((OldState) => ({
+                                                       Titlebar: {
+                                                           // @ts-ignore
+                                                           ...OldState.Titlebar,
+                                                           LoggedAs: {
+                                                               // @ts-ignore
+                                                               ...OldState.Titlebar.LoggedAs,
+                                                               MenuOpened: true
+                                                           }
+                                                       }
+                                                   }))
+                                               }
+                                            }}
+                                        ></Avatar>
+                                        {/*@ts-ignore*/}
+                                        <md-menu ref={this.MenuRef} open={this.state.Titlebar.LoggedAs.MenuOpened} anchor="avatar" x-offset="-180" style={{"--md-menu-container-color": "#2d1b18", "--md-menu-container-shape" : "20px"}}>
+                                            {/*@ts-ignore*/}
+                                            <md-menu-item disabled={true} style={{ opacity: "1" }}>
+                                                <div style={{
+                                                    padding: "10px",
+                                                    display: "flex",
+                                                    flexDirection: "row",
+                                                    flexWrap: "nowrap",
+                                                    alignItems: "center",
+                                                    gap: "15px",
+                                                    border: "1px solid " + this.state.Titlebar.LoggedAs.MenuUserColor,
+                                                    background: this.state.Titlebar.LoggedAs.MenuUserColor + "80",
+                                                    borderRadius: "16px"
+                                                }}>
+                                                    <div style={{ display: "flex", flexDirection: "column", gap: "0px", alignItems: "flex-start", justifyContent: "center" }}>
+                                                        <h1 style={{
+                                                            color: "white",
+                                                            fontSize: "16px",
+                                                            fontFamily: InterFont.style.fontFamily
+                                                        }}>{this.state.Titlebar.LoggedAs.UserInfo.discordProfile.displayName}</h1>
+                                                        <p style={{
+                                                            color: "#ffffff80",
+                                                            fontSize: "12px",
+                                                            fontFamily: InterFont.style.fontFamily
+                                                        }}>@{this.state.Titlebar.LoggedAs.UserInfo.discordProfile.username}</p>
+                                                    </div>
+                                                    <Avatar
+                                                        alt={this.state.Titlebar.LoggedAs.UserInfo.discordProfile.username}
+                                                        src={this.state.Titlebar.LoggedAs.UserInfo.discordProfile.avatar}>
+                                                    </Avatar>
+                                                </div>
+                                                {/*@ts-ignore*/}
+                                            </md-menu-item>
+                                            {/*@ts-ignore*/}
+                                            <md-menu-item onClick={this.viewUserProfile}
+                                                          style={{fontFamily: InterFont.style.fontFamily, "--md-menu-item-hover-state-layer-color" : "#fcdbd6", "--md-menu-item-hover-state-layer-opacity" : "0.12"}}>
+                                                <div style={{display: "flex", flexDirection: "row", gap: "15px"}}>
+                                                    {/*@ts-ignore*/}
+                                                    <md-icon style={{color: "#fcdbd6"}}>account_circle</md-icon>
+                                                    <p style={{color: "#fcdbd6", fontFamily: InterFont.style.fontFamily}}>Můj Profil</p>
+                                                </div>
+                                                {/*@ts-ignore*/}
+                                            </md-menu-item>
+                                            {/*@ts-ignore*/}
+                                            <md-menu-item onClick={this.goToDashboard}
+                                                          style={{fontFamily: InterFont.style.fontFamily, "--md-menu-item-hover-state-layer-color" : "#fcdbd6", "--md-menu-item-hover-state-layer-opacity" : "0.12"}}>
+                                                <div style={{display: "flex", flexDirection: "row", gap: "15px"}}>
+                                                    {/*@ts-ignore*/}
+                                                    <md-icon style={{color: "#fcdbd6"}}>dashboard</md-icon>
+                                                    <p style={{
+                                                        color: "#fcdbd6",
+                                                        fontFamily: InterFont.style.fontFamily
+                                                    }}>Dashboard</p>
+                                                </div>
+                                                {/*@ts-ignore*/}
+                                            </md-menu-item>
+                                            {/*@ts-ignore*/}
+                                        </md-menu>
+                                    </span>
+                                    :
+                                    // @ts-ignore
+                                    <md-filled-button
+                                        href={this.state.Titlebar.AuthorizeDiscordButton.hasLink ? this.state.Titlebar.AuthorizeDiscordButton.link : ""}
+                                        style={{
+                                            padding: "10px",
+                                            "--md-filled-button-container-color": "#ffb4a8",
+                                            "--md-filled-button-disabled-container-color": "#fcdbd6",
+                                            "--md-filled-button-disabled-label-text-color": "#fcdbd6",
+                                            "--md-filled-button-focus-label-text-color": "#680200",
+                                            "--md-filled-button-label-text-color": "#680200",
+                                            "--md-filled-button-label-text-font": InterFont.style.fontFamily,
+                                            "--md-filled-button-hover-label-text-color": "#680200",
+                                            "--md-filled-button-hover-state-layer-color": "#680200",
+                                            "--md-filled-button-pressed-label-text-color": "#680200",
+                                            "--md-filled-button-leading-space" : "10px",
+                                            fontWeight: "400",
+                                            opacity: !this.state.Titlebar.AuthorizeDiscordButton.isShown ? 0 : 1,
+                                            pointerEvents: !this.state.Titlebar.AuthorizeDiscordButton.isShown ? "none" : "auto"
+                                        }}>
+                                        <svg
+                                            // @ts-ignore
+                                            slot="icon"
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            version="1.0"
+                                            width="18px"
+                                            height="18px"
+                                            viewBox="0 0 512.000000 512.000000"
+                                            preserveAspectRatio="xMidYMid meet"
+                                        >
+                                            <g
+                                                transform="translate(0.000000,512.000000) scale(0.100000,-0.100000)"
+                                                fill="#680200"
+                                                stroke="none"
+                                            >
+                                                <path
+                                                    d="M1846 4059 c-387 -34 -756 -245 -1004 -574 -209 -278 -440 -1062 -469 -1591 -18 -333 155 -566 536 -720 171 -69 383 -115 531 -114 l55 1 105 130 c58 72 111 139 118 149 11 16 5 20 -65 45 -180 63 -358 172 -478 291 -42 42 -75 78 -72 80 2 2 44 -14 93 -37 186 -86 485 -191 710 -249 495 -128 939 -133 1369 -15 209 57 436 155 638 275 47 27 89 50 94 50 15 0 -114 -124 -189 -180 -89 -67 -258 -155 -375 -196 -46 -16 -83 -32 -83 -36 0 -4 46 -64 103 -134 56 -69 107 -133 114 -142 10 -12 30 -14 115 -9 321 18 696 164 866 337 156 158 212 343 183 600 -65 563 -264 1193 -462 1460 -228 309 -549 504 -929 565 -142 22 -171 20 -204 -14 l-27 -28 48 -13 c169 -46 487 -183 646 -279 82 -50 227 -151 216 -151 -4 0 -42 16 -85 36 -318 146 -660 243 -1019 291 -165 21 -619 24 -775 5 -358 -45 -698 -135 -973 -258 -144 -64 -135 -61 -118 -40 26 31 222 156 330 210 58 30 158 74 221 99 112 45 346 117 378 117 12 0 10 5 -8 25 -13 14 -28 24 -34 24 -6 -1 -51 -5 -100 -10z m99 -1325 c157 -40 265 -159 295 -321 46 -258 -195 -505 -443 -453 -242 50 -378 307 -288 542 50 130 207 242 346 247 17 1 58 -6 90 -15z m1441 -23 c89 -41 147 -99 192 -189 35 -72 37 -81 37 -171 -1 -120 -25 -188 -96 -265 -60 -66 -117 -101 -200 -122 -253 -65 -507 183 -460 448 21 119 86 218 182 275 116 69 231 77 345 24z"/>
+                                            </g>
+                                        </svg>
+                                        Přihlásit se
+                                    {/*@ts-ignore*/}
+                                    </md-filled-button>}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div ref={this.ContainerRef}
+                     style={{background: "#2d1b18", width: "100%", position: "fixed", top: "75px", bottom: "0", zIndex: "0" }}>
+                    <div style={{
+                        background: "#1f0f0c",
+                        position: "absolute",
+                        left: "5px",
+                        bottom: "5px",
+                        right: "5px",
+                        top: "5px",
+                        borderRadius: "16px",
+                        overflowY: "auto"
+                    }}>
+                        <DomuContent/>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 }

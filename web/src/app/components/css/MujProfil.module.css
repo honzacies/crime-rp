@@ -1,14 +1,13 @@
 .container {
     position: absolute;
     bottom: 0;
-    top: 107px;
     width: 100%;
 }
 
 .mujProfilComponent {
     position: relative;
     left: 50%;
-    top: 10%;
+    top: 20px;
     transform: translate(-50%, 0);
     width: 70%;
 }

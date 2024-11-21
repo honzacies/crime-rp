@@ -32,7 +32,6 @@ export default class DashboardConfigurationSectionMenu extends React.Component<D
         axios.get("/api/RequestConfigurations")
             .then((ApiResponse) => {
                 this.setState({Config: ApiResponse.data.ClientConfig});
-                console.log(this.state.Config);
             })
             .catch((e) => {
                 if (e) {
