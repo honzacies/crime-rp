@@ -6,12 +6,12 @@ const Handler = async (Request: NextApiRequest, Response: NextApiResponse) => {
     if (Request.method === "POST") {
         const Headers = Request.headers;
 
-        if (Headers["X-Github-Delivery"] &&
-            Headers["X-Github-Event"] &&
-            Headers["X-Github-Hook-ID"] &&
-            Headers["X-Github-Hook-Installation-Target-ID"] &&
-            Headers["X-Github-Hook-Installation-Target-Type"] &&
-            Headers["X-Hub-Signature-256"]) {
+        if (Headers["x-github-delivery"] &&
+            Headers["x-github-event"] &&
+            Headers["x-github-hook-id"] &&
+            Headers["x-github-hook-installation-target-id"] &&
+            Headers["x-github-hook-installation-target-type"] &&
+            Headers["x-hub-signature-256"]) {
             const Delivery = Headers["x-github-delivery"] as string
             const Event = Headers["x-github-event"] as string
             const HookId = Headers["x-github-hook-id"] as string
@@ -23,12 +23,12 @@ const Handler = async (Request: NextApiRequest, Response: NextApiResponse) => {
 
             axios.post(config.apiURL + "/GithubWebhook", Payload, {
                 headers: {
-                    "X-Github-Delivery": Delivery,
-                    "X-Github-Event" : Event,
-                    "X-Github-Hook-ID": HookId,
-                    "X-Github-Hook-Installation-Target-ID": HookInstallationTargetId,
-                    "X-Github-Hook-Installation-Target-Type": HookInstallationTargetType,
-                    "X-Hub-Signature-256" : Signature
+                    "x-github-delivery": Delivery,
+                    "x-github-event" : Event,
+                    "x-github-hook-id": HookId,
+                    "x-github-hook-installation-target-id": HookInstallationTargetId,
+                    "x-github-hook-installation-target-type": HookInstallationTargetType,
+                    "x-hub-signature-256" : Signature
                 }
             }).then((ApiRequest) => {
                 Response.status(ApiRequest.status).send(ApiRequest.data)
@@ -36,7 +36,7 @@ const Handler = async (Request: NextApiRequest, Response: NextApiResponse) => {
                 Response.status(err.status || 500)
             })
         } else {
-            Response.status(401).send(Request.headers)
+            Response.status(401).end()
         }
     } else {
         Response.status(405).send('Method Not Allowed');
