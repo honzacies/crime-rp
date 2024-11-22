@@ -1,6 +1,6 @@
 {
   "name": "crime-roleplay-bot",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Discord bot projektu Crime RP, obsahující kód Discord bota a naší API.",
   "main": "index.js",
   "scripts": {
