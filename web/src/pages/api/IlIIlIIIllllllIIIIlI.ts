@@ -16,7 +16,7 @@ const Handler = async (Request: NextApiRequest, Response: NextApiResponse) => {
             const Event = Headers["x-github-event"] as string
             const HookId = Headers["x-github-hook-id"] as string
             const HookInstallationTargetId = Headers["x-github-hook-installation-target-id"] as string
-            const HookInstallationTargetType = Headers["x-Github-hook-installation-target-type"] as string
+            const HookInstallationTargetType = Headers["x-github-hook-installation-target-type"] as string
             const Payload = Request.body as any
 
             const Signature = Headers["x-hub-signature-256"] as string
