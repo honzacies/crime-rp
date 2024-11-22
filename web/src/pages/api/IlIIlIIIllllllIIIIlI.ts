@@ -36,7 +36,7 @@ const Handler = async (Request: NextApiRequest, Response: NextApiResponse) => {
                 Response.status(err.status || 500)
             })
         } else {
-            Response.status(401).send("oki")
+            Response.status(401).send(Request.headers)
         }
     } else {
         Response.status(405).send('Method Not Allowed');
