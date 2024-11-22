@@ -39,7 +39,7 @@ export default () => {
                         name: OldMessage.member?.nickname ? OldMessage.member?.nickname : OldMessage.author?.displayName || ""
                     })
                     .setTitle(replacePlaceholders(ClientConfig?.MessageLogs?.edited?.logMessage?.embed?.title || ""))
-                    .setDescription(`\`\`\`\n${OldMessage.content} -> ${NewMessage.content}\`\`\``)
+                    .setDescription(`**Kanál: ** <#${OldMessage.channel.id}>\n\u200b\n \`\`\`\n${OldMessage.content} -> ${NewMessage.content}\`\`\``)
                     .setColor(`#${ClientConfig?.MessageLogs?.edited?.logMessage?.embed?.color || "ffff00"}`)
                     .setFooter({
                         iconURL: replacePlaceholders(ClientConfig?.MessageLogs?.edited?.logMessage?.embed?.footer?.iconUrl || ""),
@@ -78,7 +78,7 @@ export default () => {
                                 name: OldMessage.member?.nickname ? OldMessage.member?.nickname : OldMessage.author?.displayName || ""
                             })
                             .setTitle(replacePlaceholders(ClientConfig?.MessageLogs?.edited?.logMessage?.embed?.title || ""))
-                            .setDescription(`[Link](${Attachment.proxyURL})`)
+                            .setDescription(`**Kanál: ** <#${OldMessage.channel.id}>\n\u200b\n [Link](${Attachment.proxyURL})`)
                             .setImage(Attachment.proxyURL)
                             .setColor(`#${ClientConfig?.MessageLogs?.edited?.logMessage?.embed?.color || "ffff00"}`)
                             .setFooter({
@@ -102,7 +102,7 @@ export default () => {
                                 name: OldMessage.member?.nickname ? OldMessage.member?.nickname : OldMessage.author?.displayName || ""
                             })
                             .setTitle(replacePlaceholders(ClientConfig?.MessageLogs?.edited?.logMessage?.embed?.title || ""))
-                            .setDescription(`[Link](${Attachment.proxyURL})`)
+                            .setDescription(`**Kanál: ** <#${OldMessage.channel.id}>\n\u200b\n [Link](${Attachment.proxyURL})`)
                             .setImage(Attachment.proxyURL)
                             .setColor(`#${ClientConfig?.MessageLogs?.edited?.logMessage?.embed?.color || "ffff00"}`)
                             .setFooter({

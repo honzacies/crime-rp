@@ -94,6 +94,7 @@ export const Config = new mongoose.Schema({
         sendRemovedBoostMessage: { type: Boolean, required: true },
         boostRoleId: { type: String, required: true },
         boostChannelId: { type: String, required: true },
+        boostRemovedChannelId: { type: String, required: true },
         boostAddedMessage: {
             classic: {
                 send: { type: Boolean, required: true },

@@ -46,6 +46,10 @@ interface JSONInterface {
         guildMemberRoles: { color: string, name: string }[] | undefined,
         authorizedAt: Date | undefined,
         isOnGuild: boolean,
+        leveling: {
+            xp: number,
+            level: number
+        }
     },
     isSteamLinked: boolean,
     steam: {
@@ -95,7 +99,11 @@ const RequestUserData = async () => {
                         name: Role.name
                     })),
                     authorizedAt: UserData.web?.usedInvite?.usedAt || undefined,
-                    isOnGuild: GuildMember !== undefined
+                    isOnGuild: GuildMember !== undefined,
+                    leveling: {
+                        xp: UserData.leveling?.level || 0,
+                        level: UserData.leveling?.level || 0
+                    }
                 },
                 isSteamLinked: !!UserData.web?.steamUserData?.authorizedAt,
                 steam: {

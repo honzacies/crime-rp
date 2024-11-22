@@ -7,6 +7,7 @@ import LoadCommands from "../utils/CommandLoader"
 import {ConfigSchema} from "../database/ConfigSchema";
 import ServerStats from "../utils/ServerStats";
 import AutoNameday from "../utils/AutoNameday";
+import cron from "node-cron"
 
 const UseVoicePlayer = false
 
@@ -21,7 +22,10 @@ export default () => {
                     // Načteme si předchozí data countingu
                     const CountingChannel = Discord.channels.cache.get(ClientConfig?.Counting?.channelId) as TextChannel
                     if (CountingChannel) {
+                        Console.logDebug(`[Counting] UpdateCurrentCount vyvolán`)
                         await UpdateCurrentCount(CountingChannel)
+                    } else {
+                        Console.logDebug(`[Counting] Není platný kanál`)
                     }
                 } else {
                     Console.logError(`[Ready -> Counting] Nebyl nalezen channelId`)
@@ -33,7 +37,10 @@ export default () => {
                     const VoiceChannel = Discord.channels.cache.get(ClientConfig?.VoicePlayer?.joinChannelId) as VoiceChannel
 
                     if(VoiceChannel) {
+                        Console.logDebug(`[VoicePlayer] SetupVoicePlayer vyvolán`)
                         await SetupVoicePlayer(VoiceChannel)
+                    } else {
+                        Console.logDebug(`[VoicePlayer] Není platný kanál`)
                     }
                 } else {
                     Console.logError(`[Ready -> VoicePlayer] Nebyl nalezen joinChannelId`)
@@ -41,12 +48,18 @@ export default () => {
             }
 
             if(ClientConfig?.ServerStats?.isEnabled) {
+                Console.logDebug(`[ServerStats] ServerStats vyvolán`)
                 await ServerStats()
+            } else {
+                Console.logDebug(`[ServerStats] ServerStats není zapnut`)
             }
 
-            if(ClientConfig?.AutoNameday?.isEnabled) {
-                await AutoNameday()
-            }
+            // automatickej schedule pro nameday
+            cron.schedule("1 0 * * *", async () => {
+                if(ClientConfig?.AutoNameday?.isEnabled) {
+                    await AutoNameday()
+                }
+            })
         }
 
         Discord.user?.setActivity({ type: ActivityType.Playing, name: `Crime RolePlay` })

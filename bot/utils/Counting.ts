@@ -21,8 +21,6 @@ export default async function Counting(Message: OmitPartialGroupDMChannel<Messag
     const isNumber = EvaluateExpression(Message.content)
     const LastCountingStats = GetLastCountingStats()
 
-    console.log(LastCountingStats)
-
     if(isNumber === null || Message.author.id === LastCountingStats.CountingLastUserId) {
         Message.delete().catch(e => { if(e) return })
         return
@@ -64,16 +62,19 @@ export default async function Counting(Message: OmitPartialGroupDMChannel<Messag
 export async function UpdateCurrentCount(CountingTextChannel: TextChannel) {
     const Messages = await CountingTextChannel.messages.fetch({ limit: 50, cache: true })
 
-    for (const CountMessage of Messages.values()) {
-        const EvalNumber = EvaluateExpression(CountMessage.content)
+    if(Messages.size > 0) {
+        for (const CountMessage of Messages.values()) {
+            const EvalNumber = EvaluateExpression(CountMessage.content)
 
-        if (EvalNumber !== null && Number.isInteger(Number)) {
-            UpdateCounting(EvalNumber + 1, CountMessage.author.id)
-            return
+            if (EvalNumber !== null && Number.isInteger(Number)) {
+                UpdateCounting(EvalNumber + 1, CountMessage.author.id)
+                Console.logDebug(`[Counting] ${EvalNumber + 1}, ${CountMessage.author.id}, Predicted number is: ${EvalNumber + 2}`)
+                return
+            }
         }
+    } else {
+        UpdateCounting(1, "")
     }
-
-    UpdateCounting(1, "")
 }
 
 function EvaluateExpression(MessageContent: string) {

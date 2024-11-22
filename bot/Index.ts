@@ -24,6 +24,8 @@ import RequestSession from "./api/routes/RequestSession";
 import ValidateSession from "./api/routes/ValidateSession";
 import RequestClientData from "./api/routes/RequestClientData";
 import RequestConfigurations from "./api/routes/RequestConfigurations";
+import GuildMemberUpdate from "./events/GuildMemberUpdate";
+import GithubWebhook from "./api/routes/GithubWebhook";
 
 const Discord = new Client()
 const Logger = new Console()
@@ -38,6 +40,9 @@ const Srv = Server.listen(Config.ClientInfo.ExpressPort, async () => {
     const ipAddress = address === '::' ? 'localhost' : address
     // Přidáváme API routes
     Logger.logMessage(`[ExpressServer] Připraven na ${ipAddress}:${port}!`)
+    if(Config.ClientInfo.GithubWebhook.IsEnabled) {
+        await GithubWebhook()
+    }
     await RequestAuthorizeDiscordLink()
     await RequestAuthorizeSteamLink()
     await RequestClientData()
@@ -78,6 +83,7 @@ const Srv = Server.listen(Config.ClientInfo.ExpressPort, async () => {
         MessageDelete()
         MessageUpdate()
         GuildMemberAdd()
+        GuildMemberUpdate()
     })
 })
 

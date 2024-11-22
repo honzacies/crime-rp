@@ -49,7 +49,7 @@ export default () => {
             if (Message.content && Message.content.length > 0) {
                 let DeleteEmbed = new EmbedBuilder()
                     .setTitle(replacePlaceholders(ClientConfig?.MessageLogs?.deleted?.logMessage?.embed?.title || ""))
-                    .setDescription(`\`\`\`\n${Message.content}\`\`\``)
+                    .setDescription(`**Kanál: ** <#${Message.channel.id}>\n\u200b\n \`\`\`\n${Message.content}\`\`\``)
                     .setColor(`#${ClientConfig?.MessageLogs?.deleted?.logMessage?.embed?.color}`)
                     .setFooter({
                         iconURL: replacePlaceholders(ClientConfig?.MessageLogs?.deleted?.logMessage?.embed?.footer?.iconUrl || ""),
@@ -65,7 +65,7 @@ export default () => {
                     Message.attachments.forEach(attachment => {
                         let DeleteEmbedAnother = new EmbedBuilder()
                             .setTitle(replacePlaceholders(ClientConfig?.MessageLogs?.deleted?.logMessage?.embed?.title || ""))
-                            .setDescription(`[Link](${attachment.proxyURL})`)
+                            .setDescription(`**Kanál: ** <#${Message.channel.id}>\n\u200b\n [Link](${attachment.proxyURL})`)
                             .setImage(attachment.proxyURL)
                             .setColor(`#${ClientConfig?.MessageLogs?.deleted?.logMessage?.embed?.color}`)
                             .setFooter({
@@ -88,7 +88,7 @@ export default () => {
                 Message.attachments.forEach(Attachment => {
                     let DeleteEmbed = new EmbedBuilder()
                         .setTitle(replacePlaceholders(ClientConfig?.MessageLogs?.deleted?.logMessage?.embed?.title || ""))
-                        .setDescription(`[Link](${Attachment.proxyURL})`)
+                        .setDescription(`**Kanál: ** <#${Message.channel.id}>\n\u200b\n [Link](${Attachment.proxyURL})`)
                         .setImage(Attachment.proxyURL)
                         .setColor(`#${ClientConfig?.MessageLogs?.deleted?.logMessage?.embed?.color}`)
                         .setFooter({

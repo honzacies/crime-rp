@@ -68,6 +68,7 @@ export default () => {
                 if (TicketRequests.get(ModalInteraction.user.id)) {
                     const Response = ModalInteraction.fields.getTextInputValue("TicketQuestionInput")
                     await CreateTicket(SelectMenuInteraction, Response, TicketRequests.get(ModalInteraction.user.id), ModalInteraction)
+                    TicketRequests.delete(ModalInteraction.user.id)
                 } else {
                     return
                 }
