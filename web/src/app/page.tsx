@@ -108,7 +108,7 @@ export default class Home extends React.Component {
     }
 
     componentDidMount() {
-        if (!localStorage.getItem('device_id')) {
+        if (localStorage.getItem('device_id') === null || localStorage.getItem('device_id') === "null" || localStorage.getItem('device_id').trim().length === 0) {
             console.log(`[Client] Představuji se API s novým device ID!`)
             localStorage.setItem('device_id', btoa(btoa(crypto.randomUUID()) + ":" + btoa(JSON.stringify({ userAgent: navigator.userAgent || undefined, width: screen.width || 0, height: screen.height || 0 }))))
         }
