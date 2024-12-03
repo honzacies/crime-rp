@@ -249,13 +249,17 @@ export default class Home extends React.Component {
             } else {
                 // @ts-ignore
                 const root = createRoot(document.querySelector("#app-notifications") as Container)
-                root.render(<CommunicationError/>)
+                root.render(<div style={{position: "relative", width: "100%", height: "100%"}}>
+                    <VypadekErrorNotification/>
+                </div>)
             }
         }).catch((e) => {
-            if(e) {
+            if (e) {
                 // @ts-ignore
                 const root = createRoot(document.querySelector("#app-notifications") as Container)
-                root.render(<CommunicationError/>)
+                root.render(<div style={{position: "relative", width: "100%", height: "100%"}}>
+                    <VypadekErrorNotification/>
+                </div>)
             }
         })
     }
@@ -714,19 +718,5 @@ export default class Home extends React.Component {
                 <div id="app-notifications" style={{ position: "fixed", left: "20px", bottom: "20px", width: "450px" }}></div>
             </div>
         );
-    }
-}
-
-export class CommunicationError extends React.Component {
-    constructor(props: any) {
-        super(props);
-    }
-
-    render() {
-        return (
-            <div style={{ position: "relative", width: "100%", height: "100%" }}>
-                <VypadekErrorNotification/>
-            </div>
-        )
     }
 }
