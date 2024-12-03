@@ -50,7 +50,7 @@ interface DashboardAppState {
     }
 }
 
-export default class DashboardPage extends React.Component {
+export default class DashboardLoggedIn extends React.Component {
     public state: DashboardAppState
     public MenuRef: any
     public ContainerRef: any

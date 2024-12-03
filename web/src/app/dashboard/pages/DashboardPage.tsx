@@ -5,7 +5,7 @@ import axios from "axios";
 import {createRoot} from "react-dom/client";
 import {CircularProgress} from "@mui/material";
 import DashboardError from "./DashboardError";
-import DashboardPage from "./DashboardLoggedInNew";
+import DashboardLoggedIn from "./DashboardLoggedIn";
 
 export default function DashboardPage() {
     const divRef = createRef()
@@ -36,7 +36,7 @@ export default function DashboardPage() {
                     // @ts-ignore
                     const root = createRoot(divRef.current)
                     // @ts-ignore
-                    root.render(<DashboardPage json={AnotherApiResponse.data.json}/>)
+                    root.render(<DashboardLoggedIn json={AnotherApiResponse.data.json}/>)
                 } else {
                     return location.href = "/"
                 }
