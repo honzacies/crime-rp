@@ -8,16 +8,18 @@ import CrimeRolePlay from "../utils/CrimeRoleplay"
 import Counting from "../utils/Counting"
 import { UserSchema } from "../database/UserSchemas"
 import AntiLink from "../utils/AntiLink"
-
-let CountingCurrentCount = 1
-let CountingLastUserId = ""
-
-const CountingChannelId = "1291769098338042012"
-const ProtectedRole = "1291769168550563901"
+import {ConfigSchema} from "../database/ConfigSchema";
 
 export default () => {
     Console.logDebug(`[Event] MessageCreate event byl načten`)
     Discord.on("messageCreate", async (Message) => {
+        const ClientConfig = await ConfigSchema.findOne();
+
+        if(!ClientConfig) {
+            Console.logError(`[MessageCreate] Konfigurace nenalezena`);
+            return;
+        }
+
         if (Message.author.bot) return
 
         if (Message.channel.type !== ChannelType.GuildText) {
@@ -25,7 +27,7 @@ export default () => {
         }
 
         // Counting
-        if (Message.channel.id === CountingChannelId) {
+        if (Message.channel.id === ClientConfig?.Counting?.channelId) {
             await Counting(Message)
         }
 
@@ -48,19 +50,19 @@ export default () => {
 
         // Anti-Ghost ping
         if (Message.mentions.users.size > 0) {
-            // Anti Staff ping
-            const MentionedRoles = [...Message.mentions.roles.values()]
-            const Role = Message.guild?.roles.cache.get(ProtectedRole)
-
-            if (Role) {
-                if (MentionedRoles.some(MentionedRole => MentionedRole.id === Role.id)) {
-                    Message.delete().catch(e => { if (e) return })
-                    Message.channel.send(`<@${Message.author.id}>, není třeba pingovat staff team!`).catch(e => { if (e) return })
-                    return
-                }
-            } else {
-                Console.logError(`Chráněná role s ID ${ProtectedRole} neexistuje!`)
-            }
+            // TODO: Anti Staff ping
+            // const MentionedRoles = [...Message.mentions.roles.values()]
+            // const Role = Message.guild?.roles.cache.get(ProtectedRole)
+            //
+            // if (Role) {
+            //     if (MentionedRoles.some(MentionedRole => MentionedRole.id === Role.id)) {
+            //         Message.delete().catch(e => { if (e) return })
+            //         Message.channel.send(`<@${Message.author.id}>, není třeba pingovat staff team!`).catch(e => { if (e) return })
+            //         return
+            //     }
+            // } else {
+            //     Console.logError(`Chráněná role s ID ${ProtectedRole} neexistuje!`)
+            // }
 
             await AntiGhostPing(Message)
         }
@@ -80,17 +82,4 @@ export default () => {
             if (e) return
         })
     })
-}
-
-export function UpdateCounting(CurrentCount: number, LastUserId: string) {
-    CountingCurrentCount = CurrentCount
-    CountingLastUserId = LastUserId
-}
-
-export function GetLastCountingStats() {
-    return {
-        CountingChannelId: CountingChannelId,
-        CountingCurrentCount: CountingCurrentCount,
-        CountingLastUserId: CountingLastUserId
-    }
 }

@@ -1,12 +1,18 @@
 import {EmbedBuilder, Message, OmitPartialGroupDMChannel, TextChannel} from "discord.js";
 import * as math from "mathjs"
-import { UpdateCounting, GetLastCountingStats } from "../events/MessageCreate";
 import {ConfigSchema} from "../database/ConfigSchema";
 import { Console } from "../Index";
+
+let CurrentData = {
+    CountingLastNumber: 0,
+    CountingExpectNumber: 1,
+    CountingLastUser: ""
+}
 
 export default async function Counting(Message: OmitPartialGroupDMChannel<Message<boolean>>) {
     const ClientConfig = await ConfigSchema.findOne();
 
+    // neni config, ignore
     if(!ClientConfig) {
         Console.logError(`[Counting] Konfigurace nenalezena`);
         return;
@@ -14,20 +20,38 @@ export default async function Counting(Message: OmitPartialGroupDMChannel<Messag
 
     const CountingConfig = ClientConfig?.Counting
 
+    // neni zapnut
     if(!CountingConfig?.isEnabled) {
+        Console.logDebug(`[Counting] Není zapnut, ignoruju...`)
         return
     }
 
+    // je tohle vubec cislo?
     const isNumber = EvaluateExpression(Message.content)
-    const LastCountingStats = GetLastCountingStats()
 
-    if(isNumber === null || Message.author.id === LastCountingStats.CountingLastUserId) {
+    // pokud neni cislo a nebo se autor rovna CountingLastUser
+    if(isNumber === null || Message.author.id === CurrentData.CountingLastUser) {
+        Console.logDebug(`[Counting] Message.author.id === CurrentData.CountingLastUser, mažu zprávu...`)
         Message.delete().catch(e => { if(e) return })
         return
     }
 
-    if(isNumber === LastCountingStats.CountingCurrentCount) {
-        UpdateCounting(LastCountingStats.CountingCurrentCount + 1, Message.author.id)
+    // pokud je to cislo a rovna se CountingExpectNumber
+    if(isNumber === CurrentData.CountingExpectNumber) {
+
+        // aktualizace dat
+        CurrentData = {
+            CountingLastNumber: isNumber,
+            CountingExpectNumber: isNumber + 1,
+            CountingLastUser: Message.author.id
+        }
+
+        console.log(`[Counting]`, {
+            isNumber: isNumber,
+            CurrentData: CurrentData
+        })
+
+        // pokud je zapnute reagovani za zpravy
         if(CountingConfig?.reactToCorrectNumber && CountingConfig?.correctEmoji) {
             await Message.react(CountingConfig?.correctEmoji)
         }
@@ -55,7 +79,11 @@ export default async function Counting(Message: OmitPartialGroupDMChannel<Messag
                 await Message.channel.send(CountingConfig?.wrongNumberMessage?.classic?.content)
             }
         }
-        UpdateCounting(1, "")
+        CurrentData = {
+            CountingLastNumber: 0,
+            CountingExpectNumber: 1,
+            CountingLastUser: Message.author.id
+        }
     }
 }
 
@@ -66,14 +94,25 @@ export async function UpdateCurrentCount(CountingTextChannel: TextChannel) {
         for (const CountMessage of Messages.values()) {
             const EvalNumber = EvaluateExpression(CountMessage.content)
 
+            // pokud EvalNumber neni null a cislo je integer
             if (EvalNumber !== null && Number.isInteger(Number)) {
-                UpdateCounting(EvalNumber + 1, CountMessage.author.id)
+                CurrentData = {
+                    CountingLastNumber: EvalNumber,
+                    CountingExpectNumber: EvalNumber + 1,
+                    CountingLastUser: CountMessage.author.id
+                }
                 Console.logDebug(`[Counting] ${EvalNumber + 1}, ${CountMessage.author.id}, Predicted number is: ${EvalNumber + 2}`)
+                return
+            } else {
                 return
             }
         }
     } else {
-        UpdateCounting(1, "")
+        CurrentData = {
+            CountingLastNumber: 0,
+            CountingExpectNumber: 1,
+            CountingLastUser: ""
+        }
     }
 }
 
@@ -92,4 +131,8 @@ function EvaluateExpression(MessageContent: string) {
             return null;
         }
     }
+}
+
+export async function FetchCountingStats() {
+    return CurrentData
 }

@@ -1,22 +1,21 @@
 import {EmbedBuilder, TextChannel} from "discord.js"
 import {Console, Discord} from "../Index"
-import {GetLastCountingStats} from "./MessageCreate"
-import {UpdateCurrentCount} from "../utils/Counting"
+import {FetchCountingStats, UpdateCurrentCount} from "../utils/Counting"
 import {ConfigSchema} from "../database/ConfigSchema";
 
 export default () => {
     Console.logDebug(`[Event] MessageDelete event byl načten`)
     Discord.on("messageDelete", async (Message) => {
-        const LastCountingStats = GetLastCountingStats()
+        const LastCountingStats = FetchCountingStats()
 
         if (Message.author?.bot) return
 
-        if (Message.channel.id === LastCountingStats.CountingChannelId) {
+        const ClientConfig = await ConfigSchema.findOne()
+
+        if (Message.channel.id === ClientConfig?.Counting?.channelId) {
             const channel = Message.channel as TextChannel
             await UpdateCurrentCount(channel)
         }
-
-        const ClientConfig = await ConfigSchema.findOne()
 
         function replacePlaceholders(message: string) {
             const ThisChannel = Message.channel as TextChannel

@@ -5,11 +5,12 @@ import Package from "../../package.json"
 import ms from "ms";
 import {SessionSchema} from "../database/SessionSchema";
 import {getCookieFromSrc} from "../utils/CookieManager";
+import {EncryptData} from "../utils/Encryption";
 
 const RequestClientData = async () => {
     ExpressServer.get("/RequestClientData", async (Request: Express.Request, Response: Express.Response) => {
         if(!Request.headers.cookie) {
-            Response.status(401)
+            Response.status(401).send()
             return
         }
 
@@ -40,11 +41,13 @@ const RequestClientData = async () => {
             const UserData = await UserSchema.findOne({ userId: SessionData.ownerId })
             if(UserData) {
                 if(!UserData?.web?.permissions?.viewClientSettings) {
-                    Response.status(403)
+                    Response.status(403).send({
+                        message: `Nemáš oprávnění.`
+                    })
                     return
                 }
 
-                Response.send({
+                Response.status(200).send({
                     clientStatus: {
                         uptime: ms(Discord.uptime !== null ? Discord.uptime : 0, { long: false }),
                         apiVersion: `${Package.version}`,
@@ -57,10 +60,10 @@ const RequestClientData = async () => {
                     }
                 })
             } else {
-
+                Response.status(401).send()
             }
         } else {
-            Response.status(403)
+            Response.status(403).send()
             return
         }
     })

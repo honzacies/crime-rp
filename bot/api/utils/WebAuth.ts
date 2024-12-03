@@ -4,11 +4,14 @@ import axios from "axios"
 import {UserSchema} from "../../database/UserSchemas"
 import SteamAuth from "node-steam-openid"
 import {Config, Discord} from "../../Index";
+import {AssignDeviceToUser, IdentifyClientSecretKey} from "./ClientSecretKey";
+import {EncryptData} from "./Encryption";
 
 interface HandleTypes {
     Code: string,
     State: HandleState | null,
-    Response: Express.Response
+    Response: Express.Response,
+    SecretKey: string,
 }
 
 interface HandleState {
@@ -65,7 +68,7 @@ export async function GenerateAuthURL() {
     return `${AuthorizeURL}?client_id=${ClientId}&response_type=${ResponseType}&redirect_uri=${RedirectURI}&scope=${Scope}&state=${State}`
 }
 
-export async function HandleDiscordAuth({ Code, State, Response }: HandleTypes) {
+export async function HandleDiscordAuth({ Code, State, Response, SecretKey }: HandleTypes) {
     if (State === null) return
 
     axios.post(`https://discord.com/api/v10/oauth2/token`, {
@@ -123,7 +126,17 @@ export async function HandleDiscordAuth({ Code, State, Response }: HandleTypes) 
                         }
                     })
 
-                    Response.send({ accessToken: `${AccessToken}_${AccessTokenSecond}` })
+                    const IdentifiedDevice = await IdentifyClientSecretKey(btoa(SecretKey))
+
+                    if(IdentifiedDevice.deviceIdentified && IdentifiedDevice.deviceId) {
+                        AssignDeviceToUser(SecretKey, IdentifiedDevice.deviceId)
+
+                        const ToSend = await EncryptData(JSON.stringify({ accessToken: `${AccessToken}_${AccessTokenSecond}` }), SecretKey)
+
+                        Response.status(200).send(ToSend)
+                    } else {
+                        return Response.status(400).send({ error: "Illegal request (user not identified)"})
+                    }
                 }
             })
         } else {

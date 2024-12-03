@@ -1,24 +1,44 @@
 import { DiscordValidStates, Express, ExpressServer } from "../classes/Server";
-import { HandleDiscordAuth } from "../utils/WebAuth";
+import {GenerateAuthURL, HandleDiscordAuth} from "../utils/WebAuth";
+import {DecryptData, EncryptData} from "../utils/Encryption";
+import {IdentifyClientSecretKey} from "../utils/ClientSecretKey";
 
 const RequestHandleDiscordLink = async () => {
-    ExpressServer.post("/RequestHandleDiscordLink", (Request: Express.Request, Response: Express.Response) => {
-        if(!DiscordValidStates.get(Request.body.state)) {
-            Response.status(400).send({ status: 400, message: "Invalid state" })
+    // @ts-ignore
+    ExpressServer.post("/RequestHandleDiscordLink", async (Request: Express.Request, Response: Express.Response) => {
+        const Body = JSON.parse(Request.body)
+
+        if (!Request.query.client_sk) {
+            return Response.status(400).send({error: "Illegal request"})
+        }
+
+        if(!DiscordValidStates.get(Body.state)) {
+            Response.status(401).send({ message: "Neplatný state" })
             return
         }
 
-        if(!Request.body.code) {
-            Response.status(400).send({ status: 400, message: "Invalid code" })
+        if(!Body.code) {
+            Response.status(401).send({ message: "Neplatný code" })
             return
         }
 
-        if(DiscordValidStates.get(Request.body.state) !== undefined) {
-            HandleDiscordAuth({
-                Code: Request.body.code,
-                State: DiscordValidStates.get(Request.body.state) || null,
-                Response: Response
-            })
+        const ClientSecretKey = Request.query.client_sk as string
+
+        const DeviceInfo = await IdentifyClientSecretKey(ClientSecretKey)
+
+        if (DeviceInfo.deviceIdentified) {
+            if(DiscordValidStates.get(Body.state) !== undefined) {
+                await HandleDiscordAuth({
+                    Code: Body.code,
+                    State: DiscordValidStates.get(Body.state) || null,
+                    Response: Response,
+                    SecretKey: ClientSecretKey
+                })
+            } else {
+                return Response.status(200).send({ redirect: "/discord-auth-error" })
+            }
+        } else {
+            return Response.status(400).send({error: "Illegal request"})
         }
     })
 }

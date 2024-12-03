@@ -2,11 +2,12 @@ import { UserSchema } from "../../database/UserSchemas";
 import { Express, ExpressServer } from "../classes/Server";
 import {SessionSchema} from "../database/SessionSchema";
 import {ConfigSchema} from "../../database/ConfigSchema";
+import {EncryptData} from "../utils/Encryption";
 
 const RequestConfigurations = async () => {
     ExpressServer.post("/RequestConfigurations", async (Request: Express.Request, Response: Express.Response) => {
         if(!Request.body.sId) {
-            Response.status(401)
+            Response.status(401).send()
             return
         }
 
@@ -16,7 +17,9 @@ const RequestConfigurations = async () => {
             const UserData = await UserSchema.findOne({ userId: SessionData.ownerId })
             if(UserData) {
                 if(!UserData?.web?.permissions?.viewClientConfiguration || !UserData?.web?.permissions?.grantAllPermissions) {
-                    Response.status(403)
+                    Response.status(403).send({
+                        message: `Nemáš oprávnění.`
+                    })
                     return
                 }
 
@@ -26,10 +29,10 @@ const RequestConfigurations = async () => {
                     ClientConfig: ClientConfig
                 })
             } else {
-
+                Response.status(401).send()
             }
         } else {
-            Response.status(404)
+            Response.status(404).send()
             return
         }
     })

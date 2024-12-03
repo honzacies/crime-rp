@@ -1,6 +1,13 @@
 import mongoose from "mongoose"
 import { randomBytes } from "crypto"
 
+export const ZadostSchema = new mongoose.Schema({
+    createdAt: { type: Date, default: Date.now },
+    status: { type: String, default: "RECEIVED" },
+    isClaimed: { type: Boolean, default: false },
+    claimedBy: { type: String, default: "" },
+})
+
 export const UserWarnSchema = new mongoose.Schema({
     warnedBy: {
         type: String,
@@ -216,7 +223,8 @@ export const User = new mongoose.Schema({
                 type: Boolean,
                 required: false
             }
-        }
+        },
+        zadosti: [ZadostSchema]
     }
 })
 

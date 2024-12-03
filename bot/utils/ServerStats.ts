@@ -20,7 +20,7 @@ export default async function ServerStats() {
             const ServerStatsChannelsList = [...ServerStatsChannels]
 
             for (const ServerStatsChannel of ServerStatsChannelsList) {
-                const GuildServerStatsChannel = Discord.channels.cache.get(ServerStatsChannel.channelId) as TextChannel
+                const GuildServerStatsChannel = Discord.channels.cache.get(ServerStatsChannel.channelId || "") as TextChannel
                 const WhitelistRole = GuildServerStatsChannel.guild.roles.cache.get(RolesConfig.whitelistedRoleId)
 
                 function replacePlaceholders(message: string) {
@@ -47,7 +47,7 @@ export default async function ServerStats() {
                 if(GuildServerStatsChannel) {
                     const ChannelName = ServerStatsChannel.channelName
 
-                    GuildServerStatsChannel.setName(replacePlaceholders(ChannelName), "Server Stats").catch(e => { if(e) return })
+                    GuildServerStatsChannel.setName(replacePlaceholders(ChannelName || ""), "Server Stats").catch(e => { if(e) return })
                 } else {
                     return Console.logError(`[ServerStats] Kanál nenalezen: ${ServerStatsChannel.channelId}`);
                 }

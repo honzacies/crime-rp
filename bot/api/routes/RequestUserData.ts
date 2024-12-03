@@ -2,6 +2,7 @@ import { UserSchema } from "../../database/UserSchemas";
 import { Config, Discord } from "../../Index";
 import { Express, ExpressServer } from "../classes/Server";
 import { getCookieFromSrc } from "../utils/CookieManager"
+import {EncryptData} from "../utils/Encryption";
 
 const RequestUserData = async () => {
     ExpressServer.get("/RequestUserData", async (Request: Express.Request, Response: Express.Response) => {

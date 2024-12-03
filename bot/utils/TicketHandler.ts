@@ -90,6 +90,9 @@ export async function CreateTicket(SelectMenuInteraction: StringSelectMenuIntera
 
     const PermissionOverwrites: any = []
 
+    ClientConfig.set({ "Tickets.currentTicketIndex": TicketId })
+    await ClientConfig.save()
+
     if (TicketsConfig?.supportRoles.length > 0) {
         TicketsConfig?.supportRoles?.forEach((SupportRoleId) => {
             const SupportRole = SelectMenuInteraction.guild?.roles.cache.get(SupportRoleId)

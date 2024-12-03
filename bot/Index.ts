@@ -26,6 +26,7 @@ import RequestClientData from "./api/routes/RequestClientData";
 import RequestConfigurations from "./api/routes/RequestConfigurations";
 import GuildMemberUpdate from "./events/GuildMemberUpdate";
 import GithubWebhook from "./api/routes/GithubWebhook";
+import IntroduceMyself from "./api/routes/IntroduceMyself";
 
 const Discord = new Client()
 const Logger = new Console()
@@ -43,6 +44,7 @@ const Srv = Server.listen(Config.ClientInfo.ExpressPort, async () => {
     if(Config.ClientInfo.GithubWebhook.IsEnabled) {
         await GithubWebhook()
     }
+    await IntroduceMyself()
     await RequestAuthorizeDiscordLink()
     await RequestAuthorizeSteamLink()
     await RequestClientData()

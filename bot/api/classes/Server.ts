@@ -22,5 +22,5 @@ export {
     express as Express,
     ExpressServer as ExpressServer,
     DiscordValidStates as DiscordValidStates,
-    ServerSessions as ServerSessions
+    ServerSessions as ServerSessions,
 }

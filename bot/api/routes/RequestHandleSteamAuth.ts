@@ -1,6 +1,8 @@
 import { UserSchema } from "../../database/UserSchemas";
 import { Express, ExpressServer } from "../classes/Server";
 import { AuthorizeSteamAuth } from "../utils/WebAuth";
+import {EncryptData} from "../utils/Encryption";
+import {getCookieFromSrc} from "../utils/CookieManager";
 
 interface SteamUserData {
     _json : {
@@ -37,8 +39,8 @@ interface SteamUserData {
 
 const RequestHandleSteamLink = async () => {
     ExpressServer.get("/RequestHandleSteamLink", async (Request: Express.Request, Response: Express.Response) => {
-        if (Request.headers.authorization) {
-            const User = await UserSchema.findOne({ "web.userAccessToken": Request.headers.authorization })
+        if (Request.headers.cookie) {
+            const User = await UserSchema.findOne({ "web.userAccessToken": getCookieFromSrc("UAT", Request.headers.cookie) })
 
             if (User) {
                 const SteamUser = await AuthorizeSteamAuth(Request) as SteamUserData
@@ -61,10 +63,10 @@ const RequestHandleSteamLink = async () => {
 
                 Response.send(SteamUser)
             } else {
-                Response.status(401).send({ message: "Unauthorized" })
+                Response.status(401).send()
             }
         } else {
-            Response.status(401).send({ message: "Unauthorized" })
+            Response.status(401).send()
         }
     })
 }
