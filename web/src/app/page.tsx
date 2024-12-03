@@ -120,10 +120,11 @@ export default class Home extends React.Component {
                     getCookie("UAT") !== null &&
                     getCookie("UAT") !== "null" &&
                     getCookie("UAT")?.trim() !== ""
+                    && localStorage.getItem("UAT") !== null
                 ) {
                     axios
                         .get("/api/RequestUserData", {
-                            headers: {Authorization: getCookie("UAT")},
+                            headers: {Authorization: localStorage.getItem("device_id")},
                         })
                         .then((Response) => {
                             if (Response.status !== 200) {
