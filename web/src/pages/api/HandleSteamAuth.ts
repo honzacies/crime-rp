@@ -17,17 +17,20 @@ interface SteamAuthResponse {
 }
 
 const Handler = async (Request: NextApiRequest, Response: NextApiResponse) => {
-    const UAT = getCookieFromSrc("UAT", Request.headers.cookie || "")
-    if (UAT !== null && UAT.trim() !== "") {
-        axios.get(config.apiURL + "/RequestHandleSteamLink" + "?" + Request.url?.split("?")[1], {headers: {Authorization: UAT}})
-            .then((ApiResponse) => {
-                Response.status(ApiResponse.status).send(ApiResponse.data)
-            })
-            .catch((e) => {
-                Response.status(500).send(e)
-            })
+    if(Request.method === "GET") {
+        if (Request.headers.cookie) {
+            axios.get(config.apiURL + "/RequestHandleSteamLink" + "?" + Request.url?.split("?")[1], {headers: { cookie: Request.headers.cookie }})
+                .then((ApiResponse) => {
+                    Response.status(ApiResponse.status).send(ApiResponse.data)
+                })
+                .catch((e) => {
+                    Response.status(500).send(e)
+                })
+        } else {
+            Response.redirect("/")
+        }
     } else {
-        Response.redirect("/")
+        Response.status(405).end()
     }
 };
 

@@ -1,6 +1,6 @@
 import {Express, ExpressServer} from "../classes/Server";
 import {GenerateAuthURL} from "../utils/WebAuth";
-import {IdentifyClientSecretKey} from "../utils/ClientSecretKey";
+import {IdentifyDeviceId} from "../utils/ClientCredentialsManager";
 
 const RequestAuthorizeDiscordLink = async () => {
     function IsBase64(Text: string) {
@@ -11,25 +11,25 @@ const RequestAuthorizeDiscordLink = async () => {
     }
 
     // @ts-ignore
-    ExpressServer.get("/RequestAuthorizeDiscordLink", async (Request: Express.Request, Response: Express.Response) => {
-        if (!Request.query.client_sk) {
-            return Response.status(400).send({error: "Illegal request"})
+    ExpressServer.post("/RequestAuthorizeDiscordLink", async (Request: Express.Request, Response: Express.Response) => {
+        if (!Request.body.device_id) {
+            return Response.status(200).send({error: "Illegal request"})
         }
 
-        const ClientSecretKey = Request.query.client_sk as string
+        const DeviceId = Request.body.device_id.split(":")[0]
 
-        if (!IsBase64(ClientSecretKey)) {
-            return Response.status(400).send({error: "Illegal request"})
+        if (!IsBase64(DeviceId)) {
+            return Response.status(200).send({error: "Illegal request"})
         }
 
-        const DeviceInfo = await IdentifyClientSecretKey(ClientSecretKey)
+        const DeviceInfo = await IdentifyDeviceId(DeviceId)
 
         if (DeviceInfo.deviceIdentified) {
-            const URL = await GenerateAuthURL()
+            const URL = await GenerateAuthURL(DeviceId)
             Response.status(200).send({url: URL})
             return
         } else {
-            return Response.status(400).send({error: "Illegal request"})
+            return Response.status(200).send({error: "Illegal request"})
         }
     })
 }

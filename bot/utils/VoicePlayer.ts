@@ -1,4 +1,12 @@
-import { AudioPlayerStatus, createAudioPlayer, createAudioResource, joinVoiceChannel, VoiceConnection, VoiceConnectionStatus } from "@discordjs/voice";
+import {
+    AudioPlayerStatus,
+    createAudioPlayer,
+    createAudioResource,
+    DiscordGatewayAdapterCreator,
+    joinVoiceChannel,
+    VoiceConnection,
+    VoiceConnectionStatus
+} from "@discordjs/voice";
 import { VoiceChannel } from "discord.js";
 import { Console, Discord } from "../Index";
 import path from "path"
@@ -7,7 +15,7 @@ export default async function SetupVoicePlayer(Channel: VoiceChannel) {
     const VoiceConnection = joinVoiceChannel({
         channelId: Channel.id,
         guildId: Channel.guildId,
-        adapterCreator: Channel.guild.voiceAdapterCreator
+        adapterCreator: Channel.guild.voiceAdapterCreator as DiscordGatewayAdapterCreator
     })
 
     VoiceConnection.on(VoiceConnectionStatus.Ready, () => {

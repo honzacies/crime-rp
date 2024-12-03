@@ -52,7 +52,6 @@ export default function RootLayout({
             />
             <link href="https://fonts.googleapis.com/icon?family=Material+Symbols+Outlined" rel="stylesheet"/>
             <link href="https://fonts.googleapis.com/icon?family=Material+Symbols+Rounded" rel="stylesheet"/>
-            <link href="https://fonts.googleapis.com/icon?family=Material+Symbols+Rounded" rel="stylesheet"/>
         </head>
         <body className={`${inter.className}`}>{children}</body>
         </html>

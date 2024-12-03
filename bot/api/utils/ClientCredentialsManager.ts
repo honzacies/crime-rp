@@ -17,10 +17,34 @@ export async function IdentifyClientSecretKey(Base64ClientSecretKey: string) {
             privateKey: Device.privateKey,
             deviceId: Device.deviceId
         }
+    } else {
+        return {
+            deviceIdentified: false
+        }
     }
+}
 
-    return {
-        deviceIdentified: false
+export async function IdentifyDeviceId(DeviceId: string) {
+    const Id = DeviceId
+
+    const Device = await DeviceSchema.findOne({ "deviceId" : Id })
+
+    if(Device) {
+        return {
+            deviceIdentified: true,
+            userAgent: Device.userAgent,
+            width: Device.width,
+            height: Device.height,
+            ownedBy: Device.ownedBy,
+            loggedIn: Device.loggedIn,
+            lastView: Device.lastView,
+            privateKey: Device.privateKey,
+            deviceId: Device.deviceId
+        }
+    } else {
+        return {
+            deviceIdentified: false
+        }
     }
 }
 

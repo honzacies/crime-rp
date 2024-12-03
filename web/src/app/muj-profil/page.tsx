@@ -58,7 +58,10 @@ interface MujProfilAppState {
             SidebarObecneButton: boolean,
             SidebarDiscordButton: boolean,
             SidebarSteamButton: boolean,
-            SidebarPostavyButton: boolean
+            SidebarPostavyButton: boolean,
+            SidebarZadostiButton: boolean,
+            SidebarStatistikyButton: boolean,
+            SidebarTicketyButton: boolean
         }
     }
 }
@@ -115,6 +118,9 @@ export default class MujProfilPage extends React.Component {
                     SidebarDiscordButton: false,
                     SidebarSteamButton: false,
                     SidebarPostavyButton: false,
+                    SidebarStatistikyButton: false,
+                    SidebarZadostiButton: false,
+                    SidebarTicketyButton: false
                 }
             }
         }
@@ -709,7 +715,8 @@ export default class MujProfilPage extends React.Component {
                             }}>
                                 Obecné
                                 {/*@ts-ignore*/}
-                                <md-icon slot="start" filled={this.state.Sidebar.ClickableButtons.SidebarObecneButton} style={{height: "24px", color: "#fcdbd6"}}
+                                <md-icon slot="start" filled={this.state.Sidebar.ClickableButtons.SidebarObecneButton}
+                                         style={{height: "24px", color: "#fcdbd6"}}
                                          className="rounded">account_circle
                                     {/*@ts-ignore*/}
                                 </md-icon>
@@ -789,7 +796,8 @@ export default class MujProfilPage extends React.Component {
                             }}>
                                 Steam
                                 {/*@ts-ignore*/}
-                                <svg slot="start" xmlns="http://www.w3.org/2000/svg" version="1.0" width="24px" height="24px"
+                                <svg slot="start" xmlns="http://www.w3.org/2000/svg" version="1.0" width="24px"
+                                     height="24px"
                                      viewBox="0 0 932.000000 930.000000" preserveAspectRatio="xMidYMid meet">
 
                                     <g transform="translate(0.000000,930.000000) scale(0.100000,-0.100000)"
@@ -831,8 +839,120 @@ export default class MujProfilPage extends React.Component {
                             }}>
                                 Postavy
                                 {/*@ts-ignore*/}
-                                <md-icon slot="start" filled={this.state.Sidebar.ClickableButtons.SidebarPostavyButton} style={{height: "24px", color: "#fcdbd6"}}
+                                <md-icon slot="start" filled={this.state.Sidebar.ClickableButtons.SidebarPostavyButton}
+                                         style={{height: "24px", color: "#fcdbd6"}}
                                          className="rounded">sports_kabaddi
+                                    {/*@ts-ignore*/}
+                                </md-icon>
+                                {/*@ts-ignore*/}
+                            </md-list-item>
+                            {/*@ts-ignore*/}
+                            <md-list-item type="button" style={{
+                                "--md-list-item-label-text-color": "#fcdbd6",
+                                "--md-list-item-label-text-font": InterFont.style.fontFamily,
+                                "borderRadius": "28px",
+                                "--md-sys-color-on-surface": "#fcdbd6",
+                                background: this.state.Sidebar.ClickableButtons.SidebarPostavyButton ? "#44302c" : "transparent",
+                                pointerEvents: this.state.Sidebar.ClickableButtons.SidebarPostavyButton ? "none" : "auto"
+                            }} onClick={() => {
+                                this.setState((OldState) => ({
+                                    Titlebar: {
+                                        // @ts-ignore
+                                        ...OldState.Titlebar,
+                                    },
+                                    Sidebar: {
+                                        ClickableButtons: {
+                                            // @ts-ignore
+                                            SidebarObecneButton: false,
+                                            SidebarDiscordButton: false,
+                                            SidebarSteamButton: false,
+                                            SidebarPostavyButton: false,
+                                            SidebarZadostiButton: true,
+                                            SidebarStatistikyButton: false,
+                                            SidebarTicketyButton: false,
+                                        }
+                                    }
+                                }));
+                            }}>
+                                Moje Žádosti
+                                {/*@ts-ignore*/}
+                                <md-icon slot="start" filled={this.state.Sidebar.ClickableButtons.SidebarPostavyButton}
+                                         style={{height: "24px", color: "#fcdbd6"}}
+                                         className="rounded">contact_support
+                                    {/*@ts-ignore*/}
+                                </md-icon>
+                                {/*@ts-ignore*/}
+                            </md-list-item>
+                            {/*@ts-ignore*/}
+                            <md-list-item type="button" style={{
+                                "--md-list-item-label-text-color": "#fcdbd6",
+                                "--md-list-item-label-text-font": InterFont.style.fontFamily,
+                                "borderRadius": "28px",
+                                "--md-sys-color-on-surface": "#fcdbd6",
+                                background: this.state.Sidebar.ClickableButtons.SidebarPostavyButton ? "#44302c" : "transparent",
+                                pointerEvents: this.state.Sidebar.ClickableButtons.SidebarPostavyButton ? "none" : "auto"
+                            }} onClick={() => {
+                                this.setState((OldState) => ({
+                                    Titlebar: {
+                                        // @ts-ignore
+                                        ...OldState.Titlebar,
+                                    },
+                                    Sidebar: {
+                                        ClickableButtons: {
+                                            // @ts-ignore
+                                            SidebarObecneButton: false,
+                                            SidebarDiscordButton: false,
+                                            SidebarSteamButton: false,
+                                            SidebarPostavyButton: false,
+                                            SidebarZadostiButton: false,
+                                            SidebarStatistikyButton: true,
+                                            SidebarTicketyButton: false,
+                                        }
+                                    }
+                                }));
+                            }}>
+                                Statistiky
+                                {/*@ts-ignore*/}
+                                <md-icon slot="start" filled={this.state.Sidebar.ClickableButtons.SidebarPostavyButton}
+                                         style={{height: "24px", color: "#fcdbd6"}}
+                                         className="rounded">insert_chart
+                                    {/*@ts-ignore*/}
+                                </md-icon>
+                                {/*@ts-ignore*/}
+                            </md-list-item>
+                            {/*@ts-ignore*/}
+                            <md-list-item type="button" style={{
+                                "--md-list-item-label-text-color": "#fcdbd6",
+                                "--md-list-item-label-text-font": InterFont.style.fontFamily,
+                                "borderRadius": "28px",
+                                "--md-sys-color-on-surface": "#fcdbd6",
+                                background: this.state.Sidebar.ClickableButtons.SidebarPostavyButton ? "#44302c" : "transparent",
+                                pointerEvents: this.state.Sidebar.ClickableButtons.SidebarPostavyButton ? "none" : "auto"
+                            }} onClick={() => {
+                                this.setState((OldState) => ({
+                                    Titlebar: {
+                                        // @ts-ignore
+                                        ...OldState.Titlebar,
+                                    },
+                                    Sidebar: {
+                                        ClickableButtons: {
+                                            // @ts-ignore
+                                            SidebarObecneButton: false,
+                                            SidebarDiscordButton: false,
+                                            SidebarSteamButton: false,
+                                            SidebarPostavyButton: false,
+                                            SidebarZadostiButton: false,
+                                            SidebarStatistikyButton: false,
+                                            SidebarTicketyButton: true,
+                                        }
+                                    }
+                                }));
+                            }}>
+                                Moje Tickety
+                                {/*@ts-ignore*/}
+                                <md-icon slot="start" filled={this.state.Sidebar.ClickableButtons.SidebarPostavyButton}
+                                         style={{height: "24px", color: "#fcdbd6"}}
+                                         className="rounded">confirmation_number
                                     {/*@ts-ignore*/}
                                 </md-icon>
                                 {/*@ts-ignore*/}

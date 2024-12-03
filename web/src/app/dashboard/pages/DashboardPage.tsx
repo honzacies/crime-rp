@@ -50,9 +50,9 @@ export default function DashboardPage() {
 
     return (
         // @ts-ignore
-        <div ref={divRef}>
+        <div style={{ background: "#2d1b18", position: "fixed", width: "100%", height: "100%" }} ref={divRef}>
             <CircularProgress sx={{position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)"}}
-                              color="inherit"></CircularProgress>
+                              style={{ color: "#fcdbd6" }}></CircularProgress>
         </div>
     )
 }

@@ -11,10 +11,3 @@
     transform: translate(-50%, 0);
     width: 70%;
 }
-
-.forceImageShow {
-    display: block !important;
-    background: #3e3e3e;
-    color: transparent;
-    borderRadius: 10px
-}

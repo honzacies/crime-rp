@@ -6,7 +6,8 @@ interface ValidState {
     valid: boolean,
     state: string,
     status: string,
-    details: any
+    details: any,
+    deviceId: string
 }
 
 // vytvorime server

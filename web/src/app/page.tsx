@@ -12,11 +12,15 @@ import "@material/web/menu/menu-item.js";
 import "@material/web/button/outlined-button.js";
 import "@material/web/icon/icon.js";
 import "@material/web/button/filled-button.js";
+import "@material/web/button/elevated-button.js";
 import {Avatar} from "@mui/material";
 import {FastAverageColor} from "fast-average-color";
 import DomuContent from "@/app/components/Domu";
+import {createRoot} from "react-dom/client";
+import {VypadekErrorNotification} from "@/app/components/ErrorNotification";
 
 interface HomepageAppState {
+    PublicKey: string;
     Titlebar: {
         ClickableButtons: {
             MenuDomuButton: boolean,
@@ -65,6 +69,7 @@ export default class Home extends React.Component {
         this.ContainerRef = createRef()
 
         this.state = {
+            PublicKey: "",
             Titlebar: {
                 ClickableButtons: {
                     MenuDomuButton: true,
@@ -103,136 +108,156 @@ export default class Home extends React.Component {
     }
 
     componentDidMount() {
-        if (
-            getCookie("UAT") !== null &&
-            getCookie("UAT") !== "null" &&
-            getCookie("UAT")?.trim() !== ""
-        ) {
-            axios
-                .get("/api/RequestUserData", {
-                    headers: {Authorization: getCookie("UAT")},
-                })
-                .then((Response) => {
-                    if (Response.status !== 200) {
-                        axios
-                            .get("/api/RequestDiscordAuth")
-                            .then((Response) => {
-                                this.setState((OldState) => ({
-                                    Titlebar: {
-                                        // @ts-ignore
-                                        ...OldState.Titlebar,
-                                        AuthorizeDiscordButton: {
-                                            hasLink: true,
-                                            link: Response.data.url,
-                                            isShown: true
-                                        }
-                                    }
-                                }));
-                            })
-                            .catch((e) => {
-                                if (e) {
-                                    this.setState((OldState) => ({
-                                        Titlebar: {
-                                            // @ts-ignore
-                                            ...OldState.Titlebar,
-                                            LoggedAs: {
-                                                hasLink: false,
-                                                link: "",
-                                                isShown: true
-                                            }
-                                        }
-                                    }));
-                                }
-                            });
-                    } else {
-                        this.setState((OldState) => ({
-                            Titlebar: {
-                                // @ts-ignore
-                                ...OldState.Titlebar,
-                                LoggedAs: {
-                                    Authenticated: true,
-                                    UserInfo: {
-                                        isSteamLinked: Response.data.isSteamLinked || false,
-                                        permissions: {
-                                            isDeveloper: Response.data.permissions.isDeveloper || false,
-                                            viewDashboard: Response.data.permissions.viewDashboard || false,
-                                        },
-                                        discordProfile: {
-                                            avatar: Response.data.userInfo.avatar,
-                                            displayHexColor: Response.data.userInfo.displayHexColor,
-                                            displayName: Response.data.userInfo.displayName,
-                                            username: Response.data.userInfo.username
-                                        }
-                                    }
-                                }
-                            }
-                        }));
+        if (!localStorage.getItem('device_id')) {
+            console.log(`[Client] Představuji se API s novým device ID!`)
+            localStorage.setItem('device_id', btoa(btoa(crypto.randomUUID()) + ":" + btoa(JSON.stringify({ userAgent: navigator.userAgent || undefined, width: screen.width || 0, height: screen.height || 0 }))))
+        }
 
-                        if (Response.data.userInfo.avatar) {
-                            const fac = new FastAverageColor()
-                            fac.getColorAsync(Response.data.userInfo.avatar).then((PickedColor) => {
+        // @ts-ignore
+        axios.post("/api/IntroduceMyself", { "device_id" : `${btoa(localStorage.getItem('device_id'))}` }, {}).then((Response) => {
+            if (Response.status === 200) {
+                if (
+                    getCookie("UAT") !== null &&
+                    getCookie("UAT") !== "null" &&
+                    getCookie("UAT")?.trim() !== ""
+                ) {
+                    axios
+                        .get("/api/RequestUserData", {
+                            headers: {Authorization: getCookie("UAT")},
+                        })
+                        .then((Response) => {
+                            if (Response.status !== 200) {
+                                axios
+                                    .get("/api/RequestDiscordAuth")
+                                    .then((Response) => {
+                                        this.setState((OldState) => ({
+                                            Titlebar: {
+                                                // @ts-ignore
+                                                ...OldState.Titlebar,
+                                                AuthorizeDiscordButton: {
+                                                    hasLink: true,
+                                                    link: Response.data.url,
+                                                    isShown: true
+                                                }
+                                            }
+                                        }));
+                                    })
+                                    .catch((e) => {
+                                        if (e) {
+                                            this.setState((OldState) => ({
+                                                Titlebar: {
+                                                    // @ts-ignore
+                                                    ...OldState.Titlebar,
+                                                    LoggedAs: {
+                                                        hasLink: false,
+                                                        link: "",
+                                                        isShown: true
+                                                    }
+                                                }
+                                            }));
+                                        }
+                                    });
+                            } else {
                                 this.setState((OldState) => ({
                                     Titlebar: {
                                         // @ts-ignore
                                         ...OldState.Titlebar,
                                         LoggedAs: {
-                                            // @ts-ignore
-                                            ...OldState.Titlebar.LoggedAs,
-                                            MenuUserColor: PickedColor.hex
+                                            Authenticated: true,
+                                            UserInfo: {
+                                                isSteamLinked: Response.data.isSteamLinked || false,
+                                                permissions: {
+                                                    isDeveloper: Response.data.permissions.isDeveloper || false,
+                                                    viewDashboard: Response.data.permissions.viewDashboard || false,
+                                                },
+                                                discordProfile: {
+                                                    avatar: Response.data.userInfo.avatar,
+                                                    displayHexColor: Response.data.userInfo.displayHexColor,
+                                                    displayName: Response.data.userInfo.displayName,
+                                                    username: Response.data.userInfo.username
+                                                }
+                                            }
                                         }
                                     }
                                 }));
-                            })
-                        }
-                    }
-                })
-                .catch((e) => {
-                    if (e) {
-                        this.setState((OldState) => ({
-                            Titlebar: {
-                                // @ts-ignore
-                                ...OldState.Titlebar,
-                                LoggedAs: {
-                                    hasLink: false,
-                                    link: "",
-                                    isShown: true
+
+                                if (Response.data.userInfo.avatar) {
+                                    const fac = new FastAverageColor()
+                                    fac.getColorAsync(Response.data.userInfo.avatar).then((PickedColor) => {
+                                        this.setState((OldState) => ({
+                                            Titlebar: {
+                                                // @ts-ignore
+                                                ...OldState.Titlebar,
+                                                LoggedAs: {
+                                                    // @ts-ignore
+                                                    ...OldState.Titlebar.LoggedAs,
+                                                    MenuUserColor: PickedColor.hex
+                                                }
+                                            }
+                                        }));
+                                    })
                                 }
                             }
-                        }));
-                    }
-                });
-        } else {
-            axios
-                .get("/api/RequestDiscordAuth")
-                .then((Response) => {
-                    this.setState((OldState) => ({
-                        Titlebar: {
-                            // @ts-ignore
-                            ...OldState.Titlebar,
-                            AuthorizeDiscordButton: {
-                                hasLink: true,
-                                link: Response.data.url,
-                                isShown: true
+                        })
+                        .catch((e) => {
+                            if (e) {
+                                this.setState((OldState) => ({
+                                    Titlebar: {
+                                        // @ts-ignore
+                                        ...OldState.Titlebar,
+                                        LoggedAs: {
+                                            hasLink: false,
+                                            link: "",
+                                            isShown: true
+                                        }
+                                    }
+                                }));
                             }
-                        }
-                    }));
-                })
-                .catch((e) => {
-                    if (e) {
-                        this.setState((OldState) => ({
-                            Titlebar: {
-                                // @ts-ignore
-                                ...OldState.Titlebar,
-                                LoggedAs: {
-                                    hasLink: false,
-                                    link: "",
-                                    isShown: true
+                        });
+                } else {
+                    axios
+                        .get("/api/RequestDiscordAuth?device_id=" + atob(localStorage.getItem('device_id') as string))
+                        .then((Response) => {
+                            this.setState((OldState) => ({
+                                Titlebar: {
+                                    // @ts-ignore
+                                    ...OldState.Titlebar,
+                                    AuthorizeDiscordButton: {
+                                        hasLink: true,
+                                        link: Response.data.url,
+                                        isShown: true
+                                    }
                                 }
+                            }));
+                        })
+                        .catch((e) => {
+                            if (e) {
+                                this.setState((OldState) => ({
+                                    Titlebar: {
+                                        // @ts-ignore
+                                        ...OldState.Titlebar,
+                                        LoggedAs: {
+                                            hasLink: false,
+                                            link: "",
+                                            isShown: true
+                                        }
+                                    }
+                                }));
                             }
-                        }));
-                    }
-                });
-        }
+                        });
+                }
+            } else {
+                // @ts-ignore
+                const root = createRoot(document.querySelector("#app-notifications") as Container)
+                root.render(<CommunicationError/>)
+            }
+        }).catch((e) => {
+            if(e) {
+                // @ts-ignore
+                const root = createRoot(document.querySelector("#app-notifications") as Container)
+                root.render(<CommunicationError/>)
+            }
+        })
     }
 
     UpdateButton = (ButtonName: string) => {
@@ -277,7 +302,7 @@ export default class Home extends React.Component {
 
     render() {
         return (
-            <div>
+            <div id="main-container" style={{ position: "fixed", width: "100%", height: "100%" }}>
                 <div className={TitlebarStyles.titleBarBackground} style={{background: "#2d1b18", position: "fixed"}}>
                     <div className={TitlebarStyles.titleBar}>
                         <div className={TitlebarStyles.titleBarContents}>
@@ -348,7 +373,6 @@ export default class Home extends React.Component {
                                                 },
                                             },
                                         }));
-                                        console.log(this.state)
                                     }}>
                                 </TitlebarOption>
                                 <TitlebarOption
@@ -511,37 +535,41 @@ export default class Home extends React.Component {
                                             alt={this.state.Titlebar.LoggedAs.UserInfo.discordProfile.username}
                                             src={this.state.Titlebar.LoggedAs.UserInfo.discordProfile.avatar}
                                             onClick={(e) => {
-                                               if(this.state.Titlebar.LoggedAs.MenuOpened) {
-                                                   this.setState((OldState) => ({
-                                                       Titlebar: {
-                                                           // @ts-ignore
-                                                           ...OldState.Titlebar,
-                                                           LoggedAs: {
-                                                               // @ts-ignore
-                                                               ...OldState.Titlebar.LoggedAs,
-                                                               MenuOpened: false
-                                                           }
-                                                       }
-                                                   }))
-                                               } else {
-                                                   this.setState((OldState) => ({
-                                                       Titlebar: {
-                                                           // @ts-ignore
-                                                           ...OldState.Titlebar,
-                                                           LoggedAs: {
-                                                               // @ts-ignore
-                                                               ...OldState.Titlebar.LoggedAs,
-                                                               MenuOpened: true
-                                                           }
-                                                       }
-                                                   }))
-                                               }
+                                                if (this.state.Titlebar.LoggedAs.MenuOpened) {
+                                                    this.setState((OldState) => ({
+                                                        Titlebar: {
+                                                            // @ts-ignore
+                                                            ...OldState.Titlebar,
+                                                            LoggedAs: {
+                                                                // @ts-ignore
+                                                                ...OldState.Titlebar.LoggedAs,
+                                                                MenuOpened: false
+                                                            }
+                                                        }
+                                                    }))
+                                                } else {
+                                                    this.setState((OldState) => ({
+                                                        Titlebar: {
+                                                            // @ts-ignore
+                                                            ...OldState.Titlebar,
+                                                            LoggedAs: {
+                                                                // @ts-ignore
+                                                                ...OldState.Titlebar.LoggedAs,
+                                                                MenuOpened: true
+                                                            }
+                                                        }
+                                                    }))
+                                                }
                                             }}
                                         ></Avatar>
                                         {/*@ts-ignore*/}
-                                        <md-menu ref={this.MenuRef} open={this.state.Titlebar.LoggedAs.MenuOpened} anchor="avatar" x-offset="-180" style={{"--md-menu-container-color": "#2d1b18", "--md-menu-container-shape" : "20px"}}>
+                                        <md-menu ref={this.MenuRef} open={this.state.Titlebar.LoggedAs.MenuOpened}
+                                                 anchor="avatar" x-offset="-180" style={{
+                                            "--md-menu-container-color": "#2d1b18",
+                                            "--md-menu-container-shape": "20px"
+                                        }}>
                                             {/*@ts-ignore*/}
-                                            <md-menu-item disabled={true} style={{ opacity: "1" }}>
+                                            <md-menu-item disabled={true} style={{opacity: "1"}}>
                                                 <div style={{
                                                     padding: "10px",
                                                     display: "flex",
@@ -553,7 +581,13 @@ export default class Home extends React.Component {
                                                     background: this.state.Titlebar.LoggedAs.MenuUserColor + "80",
                                                     borderRadius: "16px"
                                                 }}>
-                                                    <div style={{ display: "flex", flexDirection: "column", gap: "0px", alignItems: "flex-start", justifyContent: "center" }}>
+                                                    <div style={{
+                                                        display: "flex",
+                                                        flexDirection: "column",
+                                                        gap: "0px",
+                                                        alignItems: "flex-start",
+                                                        justifyContent: "center"
+                                                    }}>
                                                         <h1 style={{
                                                             color: "white",
                                                             fontSize: "16px",
@@ -574,17 +608,28 @@ export default class Home extends React.Component {
                                             </md-menu-item>
                                             {/*@ts-ignore*/}
                                             <md-menu-item onClick={this.viewUserProfile}
-                                                          style={{fontFamily: InterFont.style.fontFamily, "--md-menu-item-hover-state-layer-color" : "#fcdbd6", "--md-menu-item-hover-state-layer-opacity" : "0.12"}}>
+                                                          style={{
+                                                              fontFamily: InterFont.style.fontFamily,
+                                                              "--md-menu-item-hover-state-layer-color": "#fcdbd6",
+                                                              "--md-menu-item-hover-state-layer-opacity": "0.12"
+                                                          }}>
                                                 <div style={{display: "flex", flexDirection: "row", gap: "15px"}}>
                                                     {/*@ts-ignore*/}
                                                     <md-icon style={{color: "#fcdbd6"}}>account_circle</md-icon>
-                                                    <p style={{color: "#fcdbd6", fontFamily: InterFont.style.fontFamily}}>Můj Profil</p>
+                                                    <p style={{
+                                                        color: "#fcdbd6",
+                                                        fontFamily: InterFont.style.fontFamily
+                                                    }}>Můj Profil</p>
                                                 </div>
                                                 {/*@ts-ignore*/}
                                             </md-menu-item>
                                             {/*@ts-ignore*/}
                                             <md-menu-item onClick={this.goToDashboard}
-                                                          style={{fontFamily: InterFont.style.fontFamily, "--md-menu-item-hover-state-layer-color" : "#fcdbd6", "--md-menu-item-hover-state-layer-opacity" : "0.12"}}>
+                                                          style={{
+                                                              fontFamily: InterFont.style.fontFamily,
+                                                              "--md-menu-item-hover-state-layer-color": "#fcdbd6",
+                                                              "--md-menu-item-hover-state-layer-opacity": "0.12"
+                                                          }}>
                                                 <div style={{display: "flex", flexDirection: "row", gap: "15px"}}>
                                                     {/*@ts-ignore*/}
                                                     <md-icon style={{color: "#fcdbd6"}}>dashboard</md-icon>
@@ -613,7 +658,7 @@ export default class Home extends React.Component {
                                             "--md-filled-button-hover-label-text-color": "#680200",
                                             "--md-filled-button-hover-state-layer-color": "#680200",
                                             "--md-filled-button-pressed-label-text-color": "#680200",
-                                            "--md-filled-button-leading-space" : "10px",
+                                            "--md-filled-button-leading-space": "10px",
                                             fontWeight: "400",
                                             opacity: !this.state.Titlebar.AuthorizeDiscordButton.isShown ? 0 : 1,
                                             pointerEvents: !this.state.Titlebar.AuthorizeDiscordButton.isShown ? "none" : "auto"
@@ -638,14 +683,21 @@ export default class Home extends React.Component {
                                             </g>
                                         </svg>
                                         Přihlásit se
-                                    {/*@ts-ignore*/}
+                                        {/*@ts-ignore*/}
                                     </md-filled-button>}
                             </div>
                         </div>
                     </div>
                 </div>
                 <div ref={this.ContainerRef}
-                     style={{background: "#2d1b18", width: "100%", position: "fixed", top: "75px", bottom: "0", zIndex: "0" }}>
+                     style={{
+                         background: "#2d1b18",
+                         width: "100%",
+                         position: "fixed",
+                         top: "75px",
+                         bottom: "0",
+                         zIndex: "0"
+                     }}>
                     <div style={{
                         background: "#1f0f0c",
                         position: "absolute",
@@ -659,7 +711,22 @@ export default class Home extends React.Component {
                         <DomuContent/>
                     </div>
                 </div>
+                <div id="app-notifications" style={{ position: "fixed", left: "20px", bottom: "20px", width: "450px" }}></div>
             </div>
         );
+    }
+}
+
+export class CommunicationError extends React.Component {
+    constructor(props: any) {
+        super(props);
+    }
+
+    render() {
+        return (
+            <div style={{ position: "relative", width: "100%", height: "100%" }}>
+                <VypadekErrorNotification/>
+            </div>
+        )
     }
 }

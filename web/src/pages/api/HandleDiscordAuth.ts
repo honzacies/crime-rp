@@ -4,10 +4,7 @@ import config from "../config.json"
 
 const Handler = async (Request: NextApiRequest, Response: NextApiResponse) => {
     if (Request.method === "GET") {
-        axios.post(config.apiURL + "/RequestHandleDiscordLink", {
-            code: Request.query.code,
-            state: Request.query.state
-        }).then((ApiRequest) => {
+        axios.post(config.apiURL + "/RequestHandleDiscordLink", { state: Request.query.state, code: Request.query.code }, { headers: { cookie: Request.headers.cookie } }).then((ApiRequest) => {
             const AccessToken = ApiRequest.data.AccessToken;
 
             Response.setHeader('Set-Cookie', `UAT=${AccessToken}; Path=/; Max-Age=${60 * 60 * 24 * 365 * 10}; SameSite=Lax`);

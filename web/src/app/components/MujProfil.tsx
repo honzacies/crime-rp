@@ -19,6 +19,20 @@ const inter = Inter({
     weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
 });
 
+interface TicketArray {
+    authorId: string;
+    channelId: string;
+    ticketId: string;
+    ticketMembers: string[];
+    createdAt: string;
+    priority: string;
+    isClosed: boolean;
+    isDeleted: boolean;
+    isOpened: boolean;
+    category: string;
+    response: string
+}
+
 interface MujProfilState {
     isLoaded: boolean;
     apiResponse: {
@@ -55,7 +69,14 @@ interface MujProfilState {
             };
             isOnGuild: boolean;
             guildMemberRoles: { color: string; id: string; name: string }[];
-            authorizedAt: Date;
+            authorizedAt: string;
+            leveling: {
+                currentXp: number,
+                requiredXp: number,
+                level: number
+            },
+            isUserWhitelisted: boolean,
+            isUserPartOfStaff: boolean
         };
         isSteamLinked: boolean;
         steam: {
@@ -66,6 +87,10 @@ interface MujProfilState {
             avatar: string;
             location: string;
         };
+        zadosti: {
+            list: []
+        };
+        tickets: []
     };
     componentState: {
         bannerColor: string;
@@ -111,6 +136,14 @@ export default class MujProfil extends React.Component {
                         activities: [],
                     },
                     guildMemberRoles: [],
+                    authorizedAt: "",
+                    leveling: {
+                        currentXp: 0,
+                        requiredXp: 100,
+                        level: 0
+                    },
+                    isUserWhitelisted: false,
+                    isUserPartOfStaff: false
                 },
                 isSteamLinked: false,
                 steam: {
@@ -121,6 +154,10 @@ export default class MujProfil extends React.Component {
                     avatar: "",
                     location: "",
                 },
+                zadosti: {
+                    list: []
+                },
+                tickets: []
             },
         };
     }
@@ -300,18 +337,6 @@ export default class MujProfil extends React.Component {
                                 </div>
                             )}
                         </div>
-                    </div>
-                    <div
-                        style={{
-                            borderRadius: "16px",
-                            marginTop: "10px",
-                            display: "flex",
-                            justifyContent: "center",
-                            flexDirection: "row",
-                            gap: "10px",
-                            alignItems: "center"
-                        }}
-                    >
                         <div style={{
                             padding: "16px",
                             border: "1px solid #ad8882",
@@ -362,6 +387,18 @@ export default class MujProfil extends React.Component {
                                 </div>
                             )}
                         </div>
+                    </div>
+                    <div
+                        style={{
+                            borderRadius: "16px",
+                            marginTop: "10px",
+                            display: "flex",
+                            justifyContent: "center",
+                            flexDirection: "row",
+                            gap: "10px",
+                            alignItems: "center"
+                        }}
+                    >
                         <div style={{
                             padding: "16px",
                             border: "1px solid #ad8882",
@@ -376,21 +413,70 @@ export default class MujProfil extends React.Component {
                                 <ul style={{color: "#ffb4a8", padding: "5px 10px"}}>
                                     {/* @ts-ignore */}
                                     <li style={{paddingLeft: "5px"}}><a style={{textDecoration: "none"}}
-                                        onMouseEnter={(e) => e.currentTarget.style.textDecoration = "underline"}
-                                        onMouseLeave={(e) => e.currentTarget.style.textDecoration = "none"}
-                                        href="/">Nastavení Discordu</a></li>
+                                                                        onMouseEnter={(e) => e.currentTarget.style.textDecoration = "underline"}
+                                                                        onMouseLeave={(e) => e.currentTarget.style.textDecoration = "none"}
+                                                                        href="/">Nastavení Discordu</a></li>
                                     <li style={{paddingLeft: "5px"}}><a style={{textDecoration: "none"}}
-                                        onMouseEnter={(e) => e.currentTarget.style.textDecoration = "underline"}
-                                        onMouseLeave={(e) => e.currentTarget.style.textDecoration = "none"}
-                                        href="/">Nastavení Steamu</a>
+                                                                        onMouseEnter={(e) => e.currentTarget.style.textDecoration = "underline"}
+                                                                        onMouseLeave={(e) => e.currentTarget.style.textDecoration = "none"}
+                                                                        href="/">Nastavení Steamu</a>
                                     </li>
                                     <li style={{paddingLeft: "5px"}}><a style={{textDecoration: "none"}}
-                                        onMouseEnter={(e) => e.currentTarget.style.textDecoration = "underline"}
-                                        onMouseLeave={(e) => e.currentTarget.style.textDecoration = "none"}
-                                        href="/">Postavy</a>
+                                                                        onMouseEnter={(e) => e.currentTarget.style.textDecoration = "underline"}
+                                                                        onMouseLeave={(e) => e.currentTarget.style.textDecoration = "none"}
+                                                                        href="/">Postavy</a>
                                     </li>
                                 </ul>
                                 {/* @ts-ignore */}
+                            </md-list>
+                        </div>
+                        <div style={{
+                            padding: "16px",
+                            border: "1px solid #ad8882",
+                            background: "#2d1b18",
+                            borderRadius: "16px",
+                            width: "400px",
+                            height: "300px"
+                        }}>
+                            <h1 style={{fontSize: "28px", color: "#fcdbd6"}}>Statistiky</h1>
+                            {/* @ts-ignore */}
+                            <md-list style={{background: "transparent"}}>
+                                <ul style={{color: "#ffb4a8", padding: "5px 10px"}}>
+                                </ul>
+                                {/* @ts-ignore */}
+                            </md-list>
+                        </div>
+                        <div style={{
+                            padding: "16px",
+                            border: "1px solid #ad8882",
+                            background: "#2d1b18",
+                            borderRadius: "16px",
+                            width: "400px",
+                            height: "300px"
+                        }}>
+                            <h1 style={{fontSize: "28px", color: "#fcdbd6"}}>Moje Tickety</h1>
+                            {/* @ts-ignore */}
+                            <md-list style={{background: "transparent"}}>
+                                {this.state.apiResponse.tickets ?
+                                    this.state.apiResponse.tickets.length === 0 ? "" :
+                                    this.state.apiResponse.tickets.map(function (Ticket: TicketArray) {
+                                        return (
+                                            <div style={{
+                                                padding: "16px",
+                                                border: "1px solid #5d3f3b",
+                                                background: "#5d3f3b",
+                                                borderRadius: "30px",
+                                                width: "100%",
+                                                display: "flex",
+                                                alignItems: "center",
+                                                justifyContent: "space-between",
+                                            }}>
+                                                <h1></h1>
+                                            </div>
+                                        )
+                                    })
+                                : ""}
+                            {/* @ts-ignore */}
                             </md-list>
                         </div>
                     </div>

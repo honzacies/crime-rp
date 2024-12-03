@@ -4,21 +4,21 @@ import axios from "axios"
 import {UserSchema} from "../../database/UserSchemas"
 import SteamAuth from "node-steam-openid"
 import {Config, Discord} from "../../Index";
-import {AssignDeviceToUser, IdentifyClientSecretKey} from "./ClientSecretKey";
+import {AssignDeviceToUser, IdentifyClientSecretKey, IdentifyDeviceId} from "./ClientCredentialsManager";
 import {EncryptData} from "./Encryption";
 
 interface HandleTypes {
     Code: string,
     State: HandleState | null,
     Response: Express.Response,
-    SecretKey: string,
 }
 
 interface HandleState {
     valid: boolean,
     state: string,
     status: string,
-    details: any
+    details: any,
+    deviceId: string
 }
 
 interface HandleRequestSuccess {
@@ -54,12 +54,12 @@ const ClientId = Config.ClientInfo.ClientId
 const ClientSecret = Config.ClientInfo.ClientSecret
 const RedirectURI = "https://crimeroleplay.cz/api/HandleDiscordAuth"
 
-export async function GenerateAuthURL() {
+export async function GenerateAuthURL(DeviceId: string) {
     const ResponseType = "code"
     const Scope = "identify+guilds.join+email"
     const State = randomBytes(4).toString("hex")
 
-    DiscordValidStates.set(State, { valid: true, state: State, status: "pending", details: null })
+    DiscordValidStates.set(State, { valid: true, state: State, status: "pending", details: null, deviceId: DeviceId })
 
     setTimeout(() => {
         DiscordValidStates.delete(State)
@@ -68,7 +68,7 @@ export async function GenerateAuthURL() {
     return `${AuthorizeURL}?client_id=${ClientId}&response_type=${ResponseType}&redirect_uri=${RedirectURI}&scope=${Scope}&state=${State}`
 }
 
-export async function HandleDiscordAuth({ Code, State, Response, SecretKey }: HandleTypes) {
+export async function HandleDiscordAuth({ Code, State, Response }: HandleTypes) {
     if (State === null) return
 
     axios.post(`https://discord.com/api/v10/oauth2/token`, {
@@ -126,12 +126,14 @@ export async function HandleDiscordAuth({ Code, State, Response, SecretKey }: Ha
                         }
                     })
 
-                    const IdentifiedDevice = await IdentifyClientSecretKey(btoa(SecretKey))
+                    const DeviceId = State.deviceId
+
+                    const IdentifiedDevice = await IdentifyDeviceId(DeviceId)
 
                     if(IdentifiedDevice.deviceIdentified && IdentifiedDevice.deviceId) {
-                        AssignDeviceToUser(SecretKey, IdentifiedDevice.deviceId)
+                        await AssignDeviceToUser(UserData.id, IdentifiedDevice.deviceId)
 
-                        const ToSend = await EncryptData(JSON.stringify({ accessToken: `${AccessToken}_${AccessTokenSecond}` }), SecretKey)
+                        const ToSend = await EncryptData(JSON.stringify({ accessToken: `${AccessToken}_${AccessTokenSecond}` }), DeviceId)
 
                         Response.status(200).send(ToSend)
                     } else {
@@ -143,7 +145,7 @@ export async function HandleDiscordAuth({ Code, State, Response, SecretKey }: Ha
             return Response.send({ error: `UNKNOWN_ERROR` })
         }
     }).catch(e => {
-        DiscordValidStates.set(State.state, { valid: State.valid, state: State.state, status: "error_during_handle", details: null })
+        DiscordValidStates.set(State.state, { valid: State.valid, state: State.state, status: "error_during_handle", details: null, deviceId: State.deviceId })
 
         if (e) {
             Response.status(500)

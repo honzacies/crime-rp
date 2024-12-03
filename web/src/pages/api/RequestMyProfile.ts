@@ -4,13 +4,11 @@ import config from "../config.json"
 
 const Handler = async (Request: NextApiRequest, Response: NextApiResponse) => {
     if (Request.method === "GET") {
-        if(!Request.headers.authorization) {
+        if(!Request.headers.cookie) {
             return Response.send(401)
         }
 
-        axios.post(config.apiURL + "/RequestMyProfile", {
-            token: Request.headers.authorization
-        }).then((ApiRequest) => {
+        axios.post(config.apiURL + "/RequestMyProfile", {}, { headers: { cookie: Request.headers.cookie }}).then((ApiRequest) => {
             Response.status(ApiRequest.status).send(ApiRequest.data)
         }).catch((err) => {
             if(err) {

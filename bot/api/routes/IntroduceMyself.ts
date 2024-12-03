@@ -26,7 +26,7 @@ const IntroduceMyself = async () => {
         }
     }
 
-    ExpressServer.get("/IntroduceMyself", async (Request: Express.Request, Response: Express.Response) => {
+    ExpressServer.post("/IntroduceMyself", async (Request: Express.Request, Response: Express.Response) => {
         // pokud neni device_id nebo device_id neni base64
         if(!Request.body.device_id) {
             Response.status(400).send({ error: "Illegal request" })
@@ -62,7 +62,7 @@ const IntroduceMyself = async () => {
         // pokud vse ok, zapisujem a schvalujem
         const FinalJSON = JSON.parse(atob(AtobDeviceInfo)) as IntroduceMyselfExpectation;
 
-        const DeviceId = atob(AtobDeviceInfo)
+        const DeviceId = AtobDeviceId.split(":")[0]
         const UserAgent = FinalJSON.userAgent.length === 0 ? undefined : FinalJSON.userAgent;
         const Width = Number(FinalJSON.width)
         const Height = Number(FinalJSON.height)
@@ -82,17 +82,25 @@ const IntroduceMyself = async () => {
 
         // generace private klice pro uzivatele
 
-        const PrivateKey = crypto.createHash('sha256').update(DeviceId).digest()
+        const IdentifiedDevice = await DeviceSchema.findOne({ deviceId: DeviceId })
+        const Hash = crypto.createHash('sha256').update(DeviceId).digest("hex")
 
-        await DeviceSchema.create({
-            userAgent: UserAgent,
-            width: Width,
-            height: Height,
-            privateKey: PrivateKey,
-            deviceId: DeviceId
-        }).then(() => {
-            Response.status(200).send({ client_sk: PrivateKey })
-        })
+        if(IdentifiedDevice) {
+            IdentifiedDevice.privateKey = btoa(Hash)
+            await IdentifiedDevice.save().then(() => {
+                Response.status(200).send({ client_sk: btoa(Hash) })
+            })
+        } else {
+            await DeviceSchema.create({
+                userAgent: UserAgent,
+                width: Width,
+                height: Height,
+                privateKey: btoa(Hash),
+                deviceId: DeviceId
+            }).then(() => {
+                Response.status(200).send({ client_sk: btoa(Hash) })
+            })
+        }
     })
 }
 
