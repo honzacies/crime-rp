@@ -4,7 +4,6 @@ import "@material/web/icon/icon.js";
 import "@material/web/button/filled-button.js";
 import {InterFont} from "@/app/utils/InterFont";
 import {createRoot} from "react-dom/client";
-import {CommunicationError} from "@/app/page";
 
 export class VypadekErrorNotification extends React.Component<any, any> {
 
