@@ -80,7 +80,6 @@ export default class SQL {
         try {
             if(this.Connection && this.MyCurrentStatus.CurrentStatus == "CONNECTED") {
                 const [rows] = await this.Connection.execute<T[]>(SQL, Params)
-                console.log(rows)
                 return rows
             } else {
                 console.log("no connection")

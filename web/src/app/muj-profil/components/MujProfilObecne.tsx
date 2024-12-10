@@ -1,18 +1,20 @@
 "use client";
 import React from "react";
-import styles from "./css/MujProfil.module.css";
+import {createRoot} from "react-dom/client"
+import styles from "./MujProfilObecne.module.css";
 
 import {Inter} from "next/font/google";
-import axios from "axios";
-import getCookie from "@/app/utils/CookieManager";
-import {FastAverageColor} from "fast-average-color";
-import {Avatar, ButtonBase, Skeleton} from "@mui/material";
+import {Avatar} from "@mui/material";
 import "@material/web/list/list.js";
 import "@material/web/list/list-item.js";
 import "@material/web/icon/icon.js";
 import "@material/web/button/filled-button.js";
+import "@material/web/button/filled-tonal-button.js";
 import "@material/web/button/text-button.js";
 import {InterFont} from "@/app/utils/InterFont";
+import {RequestSteamAuth} from "@/app/utils/API";
+import {VypadekErrorNotification} from "@/app/components/ErrorNotification";
+import {DecryptData} from "@/app/utils/Encryption";
 
 const inter = Inter({
     subsets: ["latin"],
@@ -34,8 +36,8 @@ interface TicketArray {
 }
 
 interface MujProfilState {
-    isLoaded: boolean;
-    apiResponse: {
+    info: {
+        isLoaded: boolean;
         discord: {
             avatar: string;
             displayName: string;
@@ -73,7 +75,7 @@ interface MujProfilState {
             leveling: {
                 currentXp: number,
                 requiredXp: number,
-                level: number
+                level: number;
             },
             isUserWhitelisted: boolean,
             isUserPartOfStaff: boolean
@@ -92,10 +94,10 @@ interface MujProfilState {
         };
         tickets: []
     };
-    componentState: {
-        bannerColor: string;
-        steamBannerColor: string;
-    };
+    steam: {
+        isLoaded: boolean;
+        authUrl: string;
+    }
 }
 
 const colors = {
@@ -114,90 +116,48 @@ const activityTypes: any = {
     5: "Soutěží v",
 };
 
-export default class MujProfil extends React.Component {
+export default class MujProfilObecne extends React.Component<any, any> {
     public state: MujProfilState;
 
     constructor(props: any) {
         super(props);
 
+        console.log(props)
+
         // @ts-ignore
         this.state = {
-            isLoaded: false,
-            apiResponse: {
-                // @ts-ignore
-                discord: {
-                    avatar: "",
-                    displayName: "",
-                    username: "",
-                    displayHexColor: "",
-                    isOnGuild: false,
-                    userStatus: {
-                        status: "",
-                        activities: [],
-                    },
-                    guildMemberRoles: [],
-                    authorizedAt: "",
-                    leveling: {
-                        currentXp: 0,
-                        requiredXp: 100,
-                        level: 0
-                    },
-                    isUserWhitelisted: false,
-                    isUserPartOfStaff: false
-                },
-                isSteamLinked: false,
-                steam: {
-                    authorized: undefined,
-                    steamId: "",
-                    username: "",
-                    profileUrl: "",
-                    avatar: "",
-                    location: "",
-                },
-                zadosti: {
-                    list: []
-                },
-                tickets: []
-            },
-        };
+            info: this.props.info,
+            steam: {
+                isLoaded: false,
+                authUrl: "",
+            }
+        }
     }
 
     componentDidMount() {
-        axios
-            .get("/api/RequestMyProfile", {
-                headers: {Authorization: getCookie("UAT")},
-            })
-            .then((ApiResponse) => {
-                this.setState(
-                    {isLoaded: true, apiResponse: ApiResponse.data},
-                    async () => {
-                        const fac = new FastAverageColor();
-                        await fac
-                            .getColorAsync(ApiResponse.data.discord.avatar)
-                            .then((color) => {
-                                this.setState({componentState: {bannerColor: color.hex}});
-                            });
+        if (!this.state.info.isSteamLinked && this.props.sk !== "") {
+            RequestSteamAuth(localStorage.getItem("device_id") || "", this.props.sk).then(async (Response: any) => {
+                const Decrypted = await DecryptData(Response.data.data, this.props.sk, Response.data.iv)
+                const Parsed = JSON.parse(Decrypted.data)
 
-                        if (this.state.apiResponse.isSteamLinked) {
-                            await fac
-                                .getColorAsync(ApiResponse.data.steam.avatar)
-                                .then((color) => {
-                                    this.setState({
-                                        componentState: {
-                                            bannerColor: this.state.componentState.bannerColor,
-                                            steamBannerColor: color.hex
-                                        }
-                                    });
-                                });
-                        }
+                this.setState((OldState: any) => ({
+                    info: OldState.info,
+                    steam: {
+                        isLoaded: true,
+                        authUrl: Parsed.url
                     }
-                );
-            })
-            .catch((e) => {
+                }))
+            }).catch((e) => {
                 if (e) {
-                    console.log(e);
+                    // @ts-ignore
+                    const root = createRoot(document.querySelector("#app-notifications") as Container)
+                    console.log(e)
+                    root.render(<div style={{position: "relative", width: "100%", height: "100%"}}>
+                        <VypadekErrorNotification/>
+                    </div>)
                 }
-            });
+            })
+        }
     }
 
     render() {
@@ -213,8 +173,9 @@ export default class MujProfil extends React.Component {
                         alignItems: "center",
                         gap: "20px"
                     }}>
-                        <Avatar src={this.state.apiResponse.discord.avatar} style={{width: "100px", height: "100px"}}/>
-                        <h1 style={{ paddingBottom: "30px" }}>Vítej, {this.state.apiResponse.discord.displayName}</h1>
+                        <Avatar src={this.state.info.discord.avatar}
+                                style={{width: "100px", height: "100px"}}/>
+                        <h1 style={{paddingBottom: "30px"}}>Vítej, {this.state.info.discord.displayName}</h1>
                     </div>
                     <div
                         style={{
@@ -243,7 +204,7 @@ export default class MujProfil extends React.Component {
                                 alignItems: "center",
                                 justifyContent: "center"
                             }}>
-                                {this.state.apiResponse.discord.isOnGuild ? (
+                                {this.state.info.discord.isOnGuild ? (
                                     <div style={{
                                         position: "relative",
                                         height: "calc(100% - 35px)",
@@ -254,12 +215,18 @@ export default class MujProfil extends React.Component {
                                     }}>
                                         {/*@ts-ignore*/}
                                         <md-icon
-                                            style={{fontSize: "80px", width: "80px", height: "80px", color: "#fcdbd6"}}
+                                            style={{
+                                                fontSize: "80px",
+                                                width: "80px",
+                                                height: "80px",
+                                                color: "#fcdbd6"
+                                            }}
                                             className="rounded">done_outline
                                             {/*@ts-ignore*/}
                                         </md-icon>
                                         <div>
-                                            <p style={{color: "#fcdbd6"}}>Jsi na našem Discord serveru. Máš přístup ke
+                                            <p style={{color: "#fcdbd6"}}>Jsi na našem Discord serveru. Máš přístup
+                                                ke
                                                 všem funkcím a všechno je v pořádku.</p>
                                         </div>
                                     </div>
@@ -274,12 +241,18 @@ export default class MujProfil extends React.Component {
                                     }}>
                                         {/*@ts-ignore*/}
                                         <md-icon
-                                            style={{fontSize: "80px", width: "80px", height: "80px", color: "#fcdbd6"}}
-                                            className="rounded">warning
+                                            style={{
+                                                fontSize: "80px",
+                                                width: "80px",
+                                                height: "80px",
+                                                color: "#fcdbd6"
+                                            }}
+                                            className="rounded">exclamation
                                             {/*@ts-ignore*/}
                                         </md-icon>
                                         <div>
-                                            <p style={{color: "#fcdbd6"}}>Nejsi na našem Discord serveru! Ztrácíš tím
+                                            <p style={{color: "#fcdbd6"}}>Nejsi na našem Discord serveru! Ztrácíš
+                                                tím
                                                 přístup k mnoho funkcím.
                                                 Připoj
                                                 se ještě dnes.</p>
@@ -297,37 +270,40 @@ export default class MujProfil extends React.Component {
                             height: "300px"
                         }}>
                             <h1 style={{fontSize: "28px", color: "#fcdbd6"}}>Steam</h1>
-                            {this.state.apiResponse.isSteamLinked ? (
+                            {this.state.info.isSteamLinked ? (
                                 <div style={{
                                     position: "relative",
-                                    height: "calc(100% - 35px)",
+                                    height: "calc(100% - 70px)",
                                     display: "flex",
                                     flexDirection: "column",
                                     alignItems: "center",
                                     justifyContent: "center"
                                 }}>
                                     {/*@ts-ignore*/}
-                                    <md-icon style={{fontSize: "80px", width: "80px", height: "80px", color: "#fcdbd6"}}
-                                             className="rounded">done_outline
+                                    <md-icon
+                                        style={{fontSize: "80px", width: "80px", height: "80px", color: "#fcdbd6"}}
+                                        className="rounded">done_outline
                                         {/*@ts-ignore*/}
                                     </md-icon>
                                     <div>
-                                        <p style={{color: "#fcdbd6"}}>Tvůj Steam účet byl propojen s tvým profilem, vše
+                                        <p style={{color: "#fcdbd6"}}>Tvůj Steam účet byl propojen s tvým profilem,
+                                            vše
                                             je v pořádku.</p>
                                     </div>
                                 </div>
                             ) : (
                                 <div style={{
                                     position: "relative",
-                                    height: "calc(100% - 35px)",
+                                    height: "calc(100% - 70px)",
                                     display: "flex",
                                     flexDirection: "column",
                                     alignItems: "center",
                                     justifyContent: "center"
                                 }}>
                                     {/*@ts-ignore*/}
-                                    <md-icon style={{fontSize: "80px", width: "80px", height: "80px", color: "#fcdbd6"}}
-                                             className="rounded">warning
+                                    <md-icon
+                                        style={{fontSize: "80px", width: "80px", height: "80px", color: "#fcdbd6"}}
+                                        className="rounded">exclamation
                                         {/*@ts-ignore*/}
                                     </md-icon>
                                     <div>
@@ -336,6 +312,26 @@ export default class MujProfil extends React.Component {
                                     </div>
                                 </div>
                             )}
+                            <div style={{
+                                height: "35px",
+                                width: "100%",
+                                position: "relative",
+                                display: "flex",
+                                justifyContent: "flex-end",
+                                alignItems: "center",
+                                flexWrap: "nowrap"
+                            }}>
+                                {/*@ts-ignore*/}
+                                <md-filled-button
+                                    style={{padding: "10px 15px", fontFamily: InterFont.style.fontFamily}}
+                                    href={this.state.steam.authUrl}
+                                    trailing-icon={true}>
+                                    {/* @ts-ignore */}
+                                    <md-icon slot="icon">open_in_new</md-icon>
+                                    Propojit
+                                    {/* @ts-ignore */}
+                                </md-filled-button>
+                            </div>
                         </div>
                         <div style={{
                             padding: "16px",
@@ -345,8 +341,8 @@ export default class MujProfil extends React.Component {
                             width: "400px",
                             height: "300px"
                         }}>
-                            <h1 style={{fontSize: "28px", color: "#fcdbd6"}}>Postavy</h1>
-                            {!this.state.apiResponse.discord.isOnGuild ? (
+                            {!this.state.info.discord.isUserWhitelisted ? ( <h1 style={{fontSize: "28px", color: "#fcdbd6"}}>Nezapomeň!</h1> ) : ( <h1 style={{fontSize: "28px", color: "#fcdbd6"}}>Postavy</h1> )}
+                            {!this.state.info.discord.isUserWhitelisted ? (
                                 <div style={{
                                     position: "relative",
                                     height: "calc(100% - 35px)",
@@ -356,14 +352,13 @@ export default class MujProfil extends React.Component {
                                     justifyContent: "center"
                                 }}>
                                     {/*@ts-ignore*/}
-                                    <md-icon style={{fontSize: "80px", width: "80px", height: "80px", color: "#fcdbd6"}}
-                                             className="rounded">done_outline
+                                    <md-icon
+                                        style={{fontSize: "80px", width: "80px", height: "80px", color: "#fcdbd6"}}
+                                        className="rounded">data_alert
                                         {/*@ts-ignore*/}
                                     </md-icon>
                                     <div>
-                                        <p style={{color: "#fcdbd6"}}>Jsi na našem Discord serveru. Náš bot tě díky tomu
-                                            dokáže jednoduše poznat a
-                                            máš přístup ke všem funkcím.</p>
+                                        <p style={{color: "#fcdbd6"}}>Pořád ještě <strong>nemáš whitelist!</strong> Ale neboj, kdykoliv si můžeš vytvořit žádost!</p>
                                     </div>
                                 </div>
                             ) : (
@@ -376,12 +371,14 @@ export default class MujProfil extends React.Component {
                                     justifyContent: "center"
                                 }}>
                                     {/*@ts-ignore*/}
-                                    <md-icon style={{fontSize: "80px", width: "80px", height: "80px", color: "#fcdbd6"}}
-                                             className="rounded">warning
+                                    <md-icon
+                                        style={{fontSize: "80px", width: "80px", height: "80px", color: "#fcdbd6"}}
+                                        className="rounded">exclamation
                                         {/*@ts-ignore*/}
                                     </md-icon>
                                     <div>
-                                        <p style={{color: "#fcdbd6"}}>Zatím nemáš ještě žádné postavy. Ale neboj, to se
+                                        <p style={{color: "#fcdbd6"}}>Zatím nemáš ještě žádné postavy. Ale neboj, to
+                                            se
                                             brzy změní.</p>
                                     </div>
                                 </div>
@@ -454,30 +451,64 @@ export default class MujProfil extends React.Component {
                             width: "400px",
                             height: "300px"
                         }}>
-                            <h1 style={{fontSize: "28px", color: "#fcdbd6"}}>Moje Tickety</h1>
+                            <h1 style={{fontSize: "28px", color: "#fcdbd6", paddingBottom: "5px"}}>Moje Tickety</h1>
                             {/* @ts-ignore */}
-                            <md-list style={{background: "transparent"}}>
-                                {this.state.apiResponse.tickets ?
-                                    this.state.apiResponse.tickets.length === 0 ? "" :
-                                    this.state.apiResponse.tickets.map(function (Ticket: TicketArray) {
-                                        return (
-                                            <div style={{
-                                                padding: "16px",
-                                                border: "1px solid #5d3f3b",
-                                                background: "#5d3f3b",
-                                                borderRadius: "30px",
-                                                width: "100%",
-                                                display: "flex",
-                                                alignItems: "center",
-                                                justifyContent: "space-between",
-                                            }}>
-                                                <h1></h1>
-                                            </div>
-                                        )
-                                    })
-                                : ""}
-                            {/* @ts-ignore */}
+                            <md-list style={{background: "transparent", height: "calc(100% - 70px)", gap: "5px"}}>
+                                {this.state.info.tickets ?
+                                    this.state.info.tickets.length === 0 ? "" :
+                                        this.state.info.tickets.map(function (Ticket: TicketArray) {
+                                            return (
+                                                <div style={{
+                                                    padding: "8px",
+                                                    border: "1px solid #5d3f3b",
+                                                    background: "#5d3f3b",
+                                                    borderRadius: "30px",
+                                                    width: "100%",
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    justifyContent: "space-between",
+                                                }}>
+                                                    <div style={{
+                                                        display: "flex",
+                                                        gap: "10px",
+                                                        alignItems: "center",
+                                                    }}>
+                                                        {/* @ts-ignore */}
+                                                        <md-icon>tag</md-icon>
+                                                        <p>{Ticket.ticketId}</p>
+                                                    </div>
+                                                    {/* @ts-ignore */}
+                                                    <md-filled-tonal-button style={{
+                                                        padding: "10px 15px",
+                                                        fontFamily: InterFont.style.fontFamily
+                                                    }} trailing-icon={true}>
+                                                        {/* @ts-ignore */}
+                                                        <md-icon slot="icon">open_in_new</md-icon>
+                                                        Zobrazit
+                                                        {/* @ts-ignore */}
+                                                    </md-filled-tonal-button>
+                                                </div>
+                                            )
+                                        })
+                                    : ""}
+                                {/* @ts-ignore */}
                             </md-list>
+                            <div style={{
+                                display: "flex",
+                                flexDirection: "row",
+                                flexWrap: "nowrap",
+                                alignItems: "center",
+                                justifyContent: "flex-end",
+                                height: "35px",
+                            }}>
+                                {/*@ts-ignore*/}
+                                <md-filled-button style={{ padding: "10px 15px", fontFamily: InterFont.style.fontFamily}}>
+                                    {/*@ts-ignore*/}
+                                    <md-icon slot="icon">confirmation_number</md-icon>
+                                    Moje Tickety
+                                    {/*@ts-ignore*/}
+                                </md-filled-button>
+                            </div>
                         </div>
                     </div>
                 </div>

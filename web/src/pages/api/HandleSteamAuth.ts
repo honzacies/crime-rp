@@ -1,20 +1,6 @@
 import axios from 'axios';
 import type {NextApiRequest, NextApiResponse} from 'next';
 import config from "../config.json"
-import {getCookieFromSrc} from '@/app/utils/CookieManager';
-
-interface SteamAuthResponse {
-    "openid.ns": string,
-    "openid.mode": string,
-    "openid.op_endpoint": string,
-    "openid.claimed_id": string,
-    "openid.identity": string,
-    "openid.return_to": string,
-    "openid.response_nonce": string,
-    "openid.assoc_handle": string,
-    "openid.signed": string,
-    "openid.sig": string
-}
 
 const Handler = async (Request: NextApiRequest, Response: NextApiResponse) => {
     if(Request.method === "GET") {
@@ -23,8 +9,8 @@ const Handler = async (Request: NextApiRequest, Response: NextApiResponse) => {
                 .then((ApiResponse) => {
                     Response.status(ApiResponse.status).send(ApiResponse.data)
                 })
-                .catch((e) => {
-                    Response.status(500).send(e)
+                .catch(() => {
+                    Response.status(500).redirect("/")
                 })
         } else {
             Response.redirect("/")

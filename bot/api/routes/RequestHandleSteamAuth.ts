@@ -47,7 +47,7 @@ const RequestHandleSteamLink = async () => {
                 const AuthorizedDate = new Date()
 
                 await UserSchema.findOneAndUpdate({
-                    "web.userAccessToken" : Request.headers.authorization
+                    "web.userAccessToken" : getCookieFromSrc("UAT", Request.headers.cookie)
                 }, {
                     "$set": {
                         "web.steamUserData" : {

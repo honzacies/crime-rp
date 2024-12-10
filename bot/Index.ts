@@ -13,12 +13,9 @@ import Debug from "./events/Debug";
 import Error from "./events/Error";
 import GuildMemberAdd from "./events/GuildMemberAdd";
 import { ExpressServer } from "./api/classes/Server";
-import RequestAuthorizeDiscordLink from "./api/routes/RequestAuthorizeDiscordLink";
 import RequestHandleDiscordLink from "./api/routes/RequestHandleDiscordLink";
 import RequestUserData from "./api/routes/RequestUserData";
-import RequestAuthorizeSteamLink from "./api/routes/RequestAuthorizeSteamLink";
 import RequestHandleSteamLink from "./api/routes/RequestHandleSteamAuth";
-import RequestMyProfile from "./api/routes/RequestMyProfile";
 import SQL from "./api/classes/SQL";
 import RequestSession from "./api/routes/RequestSession";
 import ValidateSession from "./api/routes/ValidateSession";
@@ -26,7 +23,7 @@ import RequestClientData from "./api/routes/RequestClientData";
 import RequestConfigurations from "./api/routes/RequestConfigurations";
 import GuildMemberUpdate from "./events/GuildMemberUpdate";
 import GithubWebhook from "./api/routes/GithubWebhook";
-import IntroduceMyself from "./api/routes/IntroduceMyself";
+import ApiRoute from "./api/routes/API";
 
 const Discord = new Client()
 const Logger = new Console()
@@ -41,18 +38,15 @@ const Srv = Server.listen(Config.ClientInfo.ExpressPort, async () => {
     const ipAddress = address === '::' ? 'localhost' : address
     // Přidáváme API routes
     Logger.logMessage(`[ExpressServer] Připraven na ${ipAddress}:${port}!`)
+    await ApiRoute()
     if(Config.ClientInfo.GithubWebhook.IsEnabled) {
         await GithubWebhook()
     }
-    await IntroduceMyself()
-    await RequestAuthorizeDiscordLink()
-    await RequestAuthorizeSteamLink()
     await RequestClientData()
     await RequestConfigurations()
     await RequestHandleDiscordLink()
     await RequestHandleSteamLink()
     await RequestUserData()
-    await RequestMyProfile()
     await RequestSession()
     await ValidateSession()
 
@@ -90,12 +84,12 @@ const Srv = Server.listen(Config.ClientInfo.ExpressPort, async () => {
 })
 
 process.on("uncaughtException", (message) => {
-    Logger.logError(`[Uncaught Exception]: ${message}`)
+    Logger.logError(`[Uncaught Exception]: ${message.stack}`)
     return
 })
 
 process.on("uncaughtExceptionMonitor", (message) => {
-    Logger.logError(`[Uncaught Exception Monitor]: ${message}`)
+    Logger.logError(`[Uncaught Exception Monitor]: ${message.stack}`)
     return
 })
 

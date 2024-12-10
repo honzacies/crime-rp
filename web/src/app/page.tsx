@@ -1,8 +1,6 @@
 "use client";
 import TitlebarStyles from "./components/css/Titlebar.module.css";
 import React, {createRef} from "react";
-import getCookie from "@/app/utils/CookieManager";
-import axios from "axios";
 import Image from "next/image";
 import TitlebarOption from "@/app/components/TitlebarOption";
 import {InterFont} from "@/app/utils/InterFont";
@@ -18,6 +16,9 @@ import {FastAverageColor} from "fast-average-color";
 import DomuContent from "@/app/components/Domu";
 import {createRoot} from "react-dom/client";
 import {VypadekErrorNotification} from "@/app/components/ErrorNotification";
+import {IntroduceMyself, RequestDiscordAuth, RequestUserData} from "@/app/utils/API"
+import {DecryptData} from "@/app/utils/Encryption";
+import getCookie from "@/app/utils/CookieManager";
 
 interface HomepageAppState {
     PublicKey: string;
@@ -108,157 +109,121 @@ export default class Home extends React.Component {
     }
 
     componentDidMount() {
-        // @ts-ignore
-        if (localStorage.getItem('device_id') === null || localStorage.getItem('device_id') === "null" || localStorage.getItem('device_id').trim().length === 0) {
+        if (localStorage.getItem('device_id') === null) {
             console.log(`[Client] Představuji se API s novým device ID!`)
-            localStorage.setItem('device_id', btoa(btoa(crypto.randomUUID()) + ":" + btoa(JSON.stringify({ userAgent: navigator.userAgent || undefined, width: screen.width || 0, height: screen.height || 0 }))))
+            localStorage.setItem('device_id', btoa(btoa(crypto.randomUUID()) + ":" + btoa(JSON.stringify({
+                userAgent: navigator.userAgent || undefined,
+                width: screen.width || 0,
+                height: screen.height || 0
+            }))))
         }
 
-        // @ts-ignore
-        axios.post("/api/IntroduceMyself", { "device_id" : `${btoa(localStorage.getItem('device_id'))}` }, {}).then((Response) => {
-            if (Response.status === 200) {
-                if (
-                    getCookie("UAT") !== null &&
-                    getCookie("UAT") !== "null" &&
-                    getCookie("UAT")?.trim() !== ""
-                    && localStorage.getItem("UAT") !== null
-                ) {
-                    axios
-                        .get("/api/RequestUserData", {
-                            headers: {Authorization: localStorage.getItem("device_id")},
-                        })
-                        .then((Response) => {
-                            if (Response.status !== 200) {
-                                axios
-                                    .get("/api/RequestDiscordAuth")
-                                    .then((Response) => {
-                                        this.setState((OldState) => ({
-                                            Titlebar: {
-                                                // @ts-ignore
-                                                ...OldState.Titlebar,
-                                                AuthorizeDiscordButton: {
-                                                    hasLink: true,
-                                                    link: Response.data.url,
-                                                    isShown: true
-                                                }
-                                            }
-                                        }));
-                                    })
-                                    .catch((e) => {
-                                        if (e) {
-                                            this.setState((OldState) => ({
-                                                Titlebar: {
-                                                    // @ts-ignore
-                                                    ...OldState.Titlebar,
-                                                    LoggedAs: {
-                                                        hasLink: false,
-                                                        link: "",
-                                                        isShown: true
-                                                    }
-                                                }
-                                            }));
-                                        }
-                                    });
-                            } else {
-                                this.setState((OldState) => ({
-                                    Titlebar: {
-                                        // @ts-ignore
-                                        ...OldState.Titlebar,
-                                        LoggedAs: {
-                                            Authenticated: true,
-                                            UserInfo: {
-                                                isSteamLinked: Response.data.isSteamLinked || false,
-                                                permissions: {
-                                                    isDeveloper: Response.data.permissions.isDeveloper || false,
-                                                    viewDashboard: Response.data.permissions.viewDashboard || false,
-                                                },
-                                                discordProfile: {
-                                                    avatar: Response.data.userInfo.avatar,
-                                                    displayHexColor: Response.data.userInfo.displayHexColor,
-                                                    displayName: Response.data.userInfo.displayName,
-                                                    username: Response.data.userInfo.username
-                                                }
-                                            }
+        IntroduceMyself(`${btoa(localStorage.getItem('device_id') || "")}`).then((Response: any) => {
+            const SK = Response.data.r.k
+            localStorage.setItem("client_sk", SK)
+
+            if (SK !== null && localStorage.getItem('device_id') !== null) {
+                if (getCookie('UAT') !== null) {
+                    RequestUserData(localStorage.getItem('device_id') || "", SK, getCookie("UAT") || "").then(async (Response: any) => {
+                        const Decrypted = await DecryptData(Response.data.data, SK, Response.data.iv)
+                        const DecryptedData = JSON.parse(Decrypted.data)
+
+                        this.setState((OldState) => ({
+                            Titlebar: {
+                                // @ts-ignore
+                                ...OldState.Titlebar,
+                                LoggedAs: {
+                                    Authenticated: true,
+                                    UserInfo: {
+                                        isSteamLinked: DecryptedData.isSteamLinked || false,
+                                        permissions: {
+                                            isDeveloper: DecryptedData.permissions.isDeveloper || false,
+                                            viewDashboard: DecryptedData.permissions.viewDashboard || false,
+                                        },
+                                        discordProfile: {
+                                            avatar: DecryptedData.userInfo.avatar,
+                                            displayHexColor: DecryptedData.userInfo.displayHexColor,
+                                            displayName: DecryptedData.userInfo.displayName,
+                                            username: DecryptedData.userInfo.username
                                         }
                                     }
-                                }));
-
-                                if (Response.data.userInfo.avatar) {
-                                    const fac = new FastAverageColor()
-                                    fac.getColorAsync(Response.data.userInfo.avatar).then((PickedColor) => {
-                                        this.setState((OldState) => ({
-                                            Titlebar: {
-                                                // @ts-ignore
-                                                ...OldState.Titlebar,
-                                                LoggedAs: {
-                                                    // @ts-ignore
-                                                    ...OldState.Titlebar.LoggedAs,
-                                                    MenuUserColor: PickedColor.hex
-                                                }
-                                            }
-                                        }));
-                                    })
                                 }
                             }
-                        })
-                        .catch((e) => {
-                            if (e) {
+                        }));
+
+                        if (DecryptedData.userInfo.avatar) {
+                            const fac = new FastAverageColor()
+                            fac.getColorAsync(DecryptedData.userInfo.avatar).then((PickedColor) => {
                                 this.setState((OldState) => ({
                                     Titlebar: {
                                         // @ts-ignore
                                         ...OldState.Titlebar,
                                         LoggedAs: {
-                                            hasLink: false,
-                                            link: "",
-                                            isShown: true
+                                            // @ts-ignore
+                                            ...OldState.Titlebar.LoggedAs,
+                                            MenuUserColor: PickedColor.hex
                                         }
                                     }
                                 }));
-                            }
-                        });
+                            })
+                        }
+                    }).catch(e => {
+                        if (e) {
+                            // @ts-ignore
+                            const root = createRoot(document.querySelector("#app-notifications") as Container)
+                            console.log(e)
+                            root.render(<div style={{position: "relative", width: "100%", height: "100%"}}>
+                                <VypadekErrorNotification/>
+                            </div>)
+                        }
+                    })
                 } else {
-                    axios
-                        .get("/api/RequestDiscordAuth?device_id=" + atob(localStorage.getItem('device_id') as string))
-                        .then((Response) => {
+                    RequestDiscordAuth(localStorage.getItem('device_id') || "", SK).then(async (Response: any) => {
+                        const Decrypted = await DecryptData(Response.data.data, SK, Response.data.iv)
+                        const DecryptedData = JSON.parse(Decrypted.data)
+
+                        if (DecryptedData.url) {
                             this.setState((OldState) => ({
                                 Titlebar: {
                                     // @ts-ignore
                                     ...OldState.Titlebar,
                                     AuthorizeDiscordButton: {
                                         hasLink: true,
-                                        link: Response.data.url,
+                                        link: DecryptedData.url,
                                         isShown: true
                                     }
                                 }
                             }));
-                        })
-                        .catch((e) => {
-                            if (e) {
-                                this.setState((OldState) => ({
-                                    Titlebar: {
-                                        // @ts-ignore
-                                        ...OldState.Titlebar,
-                                        LoggedAs: {
-                                            hasLink: false,
-                                            link: "",
-                                            isShown: true
-                                        }
+                        } else {
+                            this.setState((OldState) => ({
+                                Titlebar: {
+                                    // @ts-ignore
+                                    ...OldState.Titlebar,
+                                    AuthorizeDiscordButton: {
+                                        hasLink: false,
+                                        link: "",
+                                        isShown: true
                                     }
-                                }));
-                            }
-                        });
+                                }
+                            }));
+                        }
+                    }).catch((e) => {
+                        if (e) {
+                            // @ts-ignore
+                            const root = createRoot(document.querySelector("#app-notifications") as Container)
+                            console.log(e)
+                            root.render(<div style={{position: "relative", width: "100%", height: "100%"}}>
+                                <VypadekErrorNotification/>
+                            </div>)
+                        }
+                    })
                 }
-            } else {
-                // @ts-ignore
-                const root = createRoot(document.querySelector("#app-notifications") as Container)
-                root.render(<div style={{position: "relative", width: "100%", height: "100%"}}>
-                    <VypadekErrorNotification/>
-                </div>)
             }
         }).catch((e) => {
             if (e) {
                 // @ts-ignore
                 const root = createRoot(document.querySelector("#app-notifications") as Container)
+                console.log(e)
                 root.render(<div style={{position: "relative", width: "100%", height: "100%"}}>
                     <VypadekErrorNotification/>
                 </div>)
@@ -286,14 +251,6 @@ export default class Home extends React.Component {
         console.log(this.state)
     }
 
-    handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
-        this.setState({anchorEl: event.currentTarget});
-    };
-
-    handleClose = () => {
-        this.setState({anchorEl: null});
-    };
-
     goToDashboard = () => {
         document.location.href = "/dashboard"
     }
@@ -308,7 +265,7 @@ export default class Home extends React.Component {
 
     render() {
         return (
-            <div id="main-container" style={{ position: "fixed", width: "100%", height: "100%" }}>
+            <div id="main-container" style={{position: "fixed", width: "100%", height: "100%"}}>
                 <div className={TitlebarStyles.titleBarBackground} style={{background: "#2d1b18", position: "fixed"}}>
                     <div className={TitlebarStyles.titleBar}>
                         <div className={TitlebarStyles.titleBarContents}>
@@ -717,7 +674,8 @@ export default class Home extends React.Component {
                         <DomuContent/>
                     </div>
                 </div>
-                <div id="app-notifications" style={{ position: "fixed", left: "20px", bottom: "20px", width: "450px" }}></div>
+                <div id="app-notifications"
+                     style={{position: "fixed", left: "20px", bottom: "20px", width: "450px"}}></div>
             </div>
         );
     }

@@ -49,7 +49,7 @@ export default async function XpHandler(Message: OmitPartialGroupDMChannel<Messa
 
             if (NewXP >= XpNeeded) {
                 const NewLevel = UserLevel + 1
-                await UserSchema.findOneAndUpdate({userId: Message.author.id}, {"leveling.level": NewLevel })
+                await UserSchema.findOneAndUpdate({userId: Message.author.id}, {"leveling.level": NewLevel,"leveling.xp": 0})
 
                 if (LevelRoles.length > 0) {
                     for (const LevelRole of LevelRolesMapped) {

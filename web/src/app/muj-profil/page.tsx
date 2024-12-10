@@ -16,9 +16,15 @@ import "@material/web/list/list.js";
 import "@material/web/list/list-item.js";
 import {Avatar} from "@mui/material";
 import {FastAverageColor} from "fast-average-color";
-import MujProfil from "@/app/components/MujProfil";
+import MujProfilObecne from "../muj-profil/components/MujProfilObecne";
+import {DecryptData} from "@/app/utils/Encryption";
+import {IntroduceMyself, RequestDiscordAuth, RequestMyProfile, RequestUserData} from "@/app/utils/API";
+import {createRoot} from "react-dom/client";
+import {VypadekErrorNotification} from "@/app/components/ErrorNotification";
+import MujProfilDiscord from "@/app/muj-profil/components/MujProfilDiscord";
 
 interface MujProfilAppState {
+    client_sk: string;
     Titlebar: {
         ClickableButtons: {
             MenuDomuButton: boolean,
@@ -48,7 +54,8 @@ interface MujProfilAppState {
                     avatar: string,
                     displayHexColor: string,
                     displayName: string,
-                    username: string
+                    username: string,
+                    isOnGuild: boolean
                 }
             }
         }
@@ -63,6 +70,63 @@ interface MujProfilAppState {
             SidebarStatistikyButton: boolean,
             SidebarTicketyButton: boolean
         }
+    },
+    MujProfil: {
+        isLoaded: boolean,
+        discord: {
+            avatar: string;
+            displayName: string;
+            username: string;
+            userStatus: {
+                status: string;
+                activities: {
+                    applicationId: string | null;
+                    assets: {
+                        largeImage: string | null;
+                        largeText: string | null;
+                        smallImage: string | null;
+                        smallText: string | null;
+                    };
+                    buttons: [];
+                    createdTimestamp: number;
+                    details: string | null;
+                    emoji: null;
+                    flags: number;
+                    name: string;
+                    party: { id: string };
+                    state: string;
+                    timestamps: {
+                        start: Date;
+                        end: Date;
+                    };
+                    type: number;
+                    url: string | null;
+                }[];
+            };
+            isOnGuild: boolean;
+            guildMemberRoles: { color: string; id: string; name: string }[];
+            authorizedAt: string;
+            leveling: {
+                currentXp: number,
+                requiredXp: number,
+                level: number
+            },
+            isUserWhitelisted: boolean,
+            isUserPartOfStaff: boolean
+        };
+        isSteamLinked: boolean;
+        steam: {
+            authorized: Date | undefined;
+            steamId: string;
+            username: string;
+            profileUrl: string;
+            avatar: string;
+            location: string;
+        };
+        zadosti: {
+            list: []
+        };
+        tickets: []
     }
 }
 
@@ -70,12 +134,14 @@ export default class MujProfilPage extends React.Component {
     public state: MujProfilAppState
     public MenuRef: any
     public ContainerRef: any
+    public RendererRef: any
 
     constructor(props: any) {
         super(props);
 
         this.MenuRef = createRef()
         this.ContainerRef = createRef()
+        this.RendererRef = createRef()
 
         this.state = {
             Titlebar: {
@@ -107,7 +173,8 @@ export default class MujProfilPage extends React.Component {
                             avatar: "",
                             displayHexColor: "",
                             displayName: "",
-                            username: ""
+                            username: "",
+                            isOnGuild: false
                         }
                     }
                 }
@@ -122,53 +189,74 @@ export default class MujProfilPage extends React.Component {
                     SidebarZadostiButton: false,
                     SidebarTicketyButton: false
                 }
-            }
+            },
+            MujProfil: {
+                isLoaded: false,
+                discord: {
+                    avatar: "",
+                    displayName: "",
+                    username: "",
+                    isOnGuild: false,
+                    userStatus: {
+                        status: "",
+                        activities: [],
+                    },
+                    guildMemberRoles: [],
+                    authorizedAt: "",
+                    leveling: {
+                        currentXp: 0,
+                        requiredXp: 100,
+                        level: 0
+                    },
+                    isUserWhitelisted: false,
+                    isUserPartOfStaff: false
+                },
+                isSteamLinked: false,
+                steam: {
+                    authorized: undefined,
+                    steamId: "",
+                    username: "",
+                    profileUrl: "",
+                    avatar: "",
+                    location: "",
+                },
+                zadosti: {
+                    list: []
+                },
+                tickets: []
+            },
+            client_sk: ""
         }
     }
 
+    requestRenderObecne(sk: string) {
+        createRoot(this.RendererRef.current).render(<MujProfilObecne info={this.state.MujProfil} sk={sk}/>)
+    }
+
+    requestRenderDiscord(sk: string) {
+        createRoot(this.RendererRef.current).render(<MujProfilDiscord info={this.state.MujProfil} sk={sk}/>)
+    }
+
     componentDidMount() {
-        if (
-            getCookie("UAT") !== null &&
-            getCookie("UAT") !== "null" &&
-            getCookie("UAT")?.trim() !== ""
-        ) {
-            axios
-                .get("/api/RequestUserData", {
-                    headers: {Authorization: getCookie("UAT")},
-                })
-                .then((Response) => {
-                    if (Response.status !== 200) {
-                        axios
-                            .get("/api/RequestDiscordAuth")
-                            .then((Response) => {
-                                this.setState((OldState) => ({
-                                    Titlebar: {
-                                        // @ts-ignore
-                                        ...OldState.Titlebar,
-                                        AuthorizeDiscordButton: {
-                                            hasLink: true,
-                                            link: Response.data.url,
-                                            isShown: true
-                                        }
-                                    }
-                                }));
-                            })
-                            .catch((e) => {
-                                if (e) {
-                                    this.setState((OldState) => ({
-                                        Titlebar: {
-                                            // @ts-ignore
-                                            ...OldState.Titlebar,
-                                            LoggedAs: {
-                                                hasLink: false,
-                                                link: "",
-                                                isShown: true
-                                            }
-                                        }
-                                    }));
-                                }
-                            });
-                    } else {
+        if (localStorage.getItem('device_id') === null) {
+            console.log(`[Client] Představuji se API s novým device ID!`)
+            localStorage.setItem('device_id', btoa(btoa(crypto.randomUUID()) + ":" + btoa(JSON.stringify({
+                userAgent: navigator.userAgent || undefined,
+                width: screen.width || 0,
+                height: screen.height || 0
+            }))))
+        }
+
+        IntroduceMyself(`${btoa(localStorage.getItem('device_id') || "")}`).then((Response: any) => {
+            const SK = Response.data.r.k
+            localStorage.setItem("client_sk", SK)
+
+            if (SK !== null && localStorage.getItem('device_id') !== null) {
+                if (getCookie('UAT') !== null) {
+                    RequestUserData(localStorage.getItem('device_id') || "", SK, getCookie("UAT") || "").then(async (Response: any) => {
+                        const Decrypted = await DecryptData(Response.data.data, SK, Response.data.iv)
+                        const DecryptedData = JSON.parse(Decrypted.data)
+
                         this.setState((OldState) => ({
                             Titlebar: {
                                 // @ts-ignore
@@ -176,25 +264,25 @@ export default class MujProfilPage extends React.Component {
                                 LoggedAs: {
                                     Authenticated: true,
                                     UserInfo: {
-                                        isSteamLinked: Response.data.isSteamLinked || false,
+                                        isSteamLinked: DecryptedData.isSteamLinked || false,
                                         permissions: {
-                                            isDeveloper: Response.data.permissions.isDeveloper || false,
-                                            viewDashboard: Response.data.permissions.viewDashboard || false,
+                                            isDeveloper: DecryptedData.permissions.isDeveloper || false,
+                                            viewDashboard: DecryptedData.permissions.viewDashboard || false,
                                         },
                                         discordProfile: {
-                                            avatar: Response.data.userInfo.avatar,
-                                            displayHexColor: Response.data.userInfo.displayHexColor,
-                                            displayName: Response.data.userInfo.displayName,
-                                            username: Response.data.userInfo.username
+                                            avatar: DecryptedData.userInfo.avatar,
+                                            displayHexColor: DecryptedData.userInfo.displayHexColor,
+                                            displayName: DecryptedData.userInfo.displayName,
+                                            username: DecryptedData.userInfo.username
                                         }
                                     }
                                 }
                             }
                         }));
 
-                        if (Response.data.userInfo.avatar) {
+                        if (DecryptedData.userInfo.avatar) {
                             const fac = new FastAverageColor()
-                            fac.getColorAsync(Response.data.userInfo.avatar).then((PickedColor) => {
+                            fac.getColorAsync(DecryptedData.userInfo.avatar).then((PickedColor) => {
                                 this.setState((OldState) => ({
                                     Titlebar: {
                                         // @ts-ignore
@@ -208,55 +296,125 @@ export default class MujProfilPage extends React.Component {
                                 }));
                             })
                         }
-                    }
-                })
-                .catch((e) => {
-                    if (e) {
-                        this.setState((OldState) => ({
-                            Titlebar: {
-                                // @ts-ignore
-                                ...OldState.Titlebar,
-                                LoggedAs: {
-                                    hasLink: false,
-                                    link: "",
-                                    isShown: true
-                                }
-                            }
-                        }));
-                    }
-                });
-        } else {
-            axios
-                .get("/api/RequestDiscordAuth")
-                .then((Response) => {
-                    this.setState((OldState) => ({
-                        Titlebar: {
+
+                        RequestMyProfile(localStorage.getItem('device_id') || "", SK, getCookie("UAT") || "").then(async (ProfileResponse: any) => {
                             // @ts-ignore
-                            ...OldState.Titlebar,
-                            AuthorizeDiscordButton: {
-                                hasLink: true,
-                                link: Response.data.url,
-                                isShown: true
-                            }
-                        }
-                    }));
-                })
-                .catch((e) => {
-                    if (e) {
-                        this.setState((OldState) => ({
-                            Titlebar: {
+                            const DecryptedProfile = await DecryptData(ProfileResponse.data.data, SK, ProfileResponse.data.iv)
+                            const DecryptedProfileData = JSON.parse(DecryptedProfile.data)
+
+                            this.setState((oldState: any) => ({
+                                Titlebar: oldState.Titlebar,
+                                Sidebar: oldState.Sidebar,
+                                MujProfil: {
+                                    isLoaded: true,
+                                    discord: {
+                                        avatar: DecryptedProfileData.discord.avatar,
+                                        displayName: DecryptedProfileData.discord.displayName,
+                                        username: DecryptedProfileData.discord.username,
+                                        userStatus: {
+                                            status: DecryptedProfileData.discord.userStatus.status,
+                                            activities: DecryptedProfileData.discord.userStatus.activities,
+                                        },
+                                        isOnGuild: DecryptedProfileData.discord.isOnGuild,
+                                        guildMemberRoles: DecryptedProfileData.discord.guildMemberRoles,
+                                        authorizedAt: DecryptedProfileData.discord.authorizedAt,
+                                        leveling: {
+                                            currentXp: DecryptedProfileData.discord.leveling.currentXp || 0,
+                                            requiredXp: DecryptedProfileData.discord.leveling.requiredXp || 100,
+                                            level: DecryptedProfileData.discord.leveling.level || 0
+                                        },
+                                        isUserWhitelisted: DecryptedProfileData.discord.isUserWhitelisted,
+                                        isUserPartOfStaff: DecryptedProfileData.discord.isUserPartOfStaff
+                                    },
+                                    isSteamLinked: DecryptedProfileData.isSteamLinked,
+                                    steam: {
+                                        authorized: DecryptedProfileData.steam.authorized,
+                                        steamId: DecryptedProfileData.steam.steamId,
+                                        username: DecryptedProfileData.steam.username,
+                                        profileUrl: DecryptedProfileData.steam.profileUrl,
+                                        avatar: DecryptedProfileData.steam.avatar,
+                                        location: DecryptedProfileData.steam.location,
+                                    },
+                                    zadosti: {
+                                        list: DecryptedProfileData.zadosti.list
+                                    },
+                                    tickets: DecryptedProfileData.tickets
+                                },
+                                client_sk: SK
+                            }), () => {
+                                createRoot(this.RendererRef.current).render(<MujProfilObecne info={this.state.MujProfil} sk={SK}/>)
+                            })
+                        }).catch(e => {
+                            if (e) {
                                 // @ts-ignore
-                                ...OldState.Titlebar,
-                                LoggedAs: {
-                                    hasLink: false,
-                                    link: "",
-                                    isShown: true
-                                }
+                                const root = createRoot(document.querySelector("#app-notifications") as Container)
+                                root.render(<div style={{position: "relative", width: "100%", height: "100%"}}>
+                                    <VypadekErrorNotification/>
+                                </div>)
                             }
-                        }));
-                    }
-                });
-        }
+                        })
+                    }).catch(e => {
+                        if (e) {
+                            // @ts-ignore
+                            const root = createRoot(document.querySelector("#app-notifications") as Container)
+                            console.log(e)
+                            root.render(<div style={{position: "relative", width: "100%", height: "100%"}}>
+                                <VypadekErrorNotification/>
+                            </div>)
+                        }
+                    })
+                } else {
+                    RequestDiscordAuth(localStorage.getItem('device_id') || "", SK).then(async (Response: any) => {
+                        const Decrypted = await DecryptData(Response.data.data, SK, Response.data.iv)
+                        const DecryptedData = JSON.parse(Decrypted.data)
+
+                        if (DecryptedData.url) {
+                            this.setState((OldState) => ({
+                                Titlebar: {
+                                    // @ts-ignore
+                                    ...OldState.Titlebar,
+                                    AuthorizeDiscordButton: {
+                                        hasLink: true,
+                                        link: DecryptedData.url,
+                                        isShown: true
+                                    }
+                                }
+                            }));
+                        } else {
+                            this.setState((OldState) => ({
+                                Titlebar: {
+                                    // @ts-ignore
+                                    ...OldState.Titlebar,
+                                    AuthorizeDiscordButton: {
+                                        hasLink: false,
+                                        link: "",
+                                        isShown: true
+                                    }
+                                }
+                            }));
+                        }
+                    }).catch((e) => {
+                        if (e) {
+                            // @ts-ignore
+                            const root = createRoot(document.querySelector("#app-notifications") as Container)
+                            console.log(e)
+                            root.render(<div style={{position: "relative", width: "100%", height: "100%"}}>
+                                <VypadekErrorNotification/>
+                            </div>)
+                        }
+                    })
+                }
+            }
+        }).catch((e) => {
+            if (e) {
+                // @ts-ignore
+                const root = createRoot(document.querySelector("#app-notifications") as Container)
+                console.log(e)
+                root.render(<div style={{position: "relative", width: "100%", height: "100%"}}>
+                    <VypadekErrorNotification/>
+                </div>)
+            }
+        })
     }
 
     handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
@@ -709,9 +867,13 @@ export default class MujProfilPage extends React.Component {
                                             SidebarDiscordButton: false,
                                             SidebarSteamButton: false,
                                             SidebarPostavyButton: false,
+                                            SidebarZadostiButton: false,
+                                            SidebarStatistikyButton: false,
+                                            SidebarTicketyButton: false,
                                         }
                                     }
                                 }));
+                                this.requestRenderObecne(this.state.client_sk)
                             }}>
                                 Obecné
                                 {/*@ts-ignore*/}
@@ -743,9 +905,13 @@ export default class MujProfilPage extends React.Component {
                                             SidebarDiscordButton: true,
                                             SidebarSteamButton: false,
                                             SidebarPostavyButton: false,
+                                            SidebarZadostiButton: false,
+                                            SidebarStatistikyButton: false,
+                                            SidebarTicketyButton: false,
                                         }
                                     }
                                 }));
+                                this.requestRenderDiscord(this.state.client_sk)
                             }}>
                                 Discord
                                 <svg
@@ -769,91 +935,105 @@ export default class MujProfilPage extends React.Component {
                                 </svg>
                                 {/*@ts-ignore*/}
                             </md-list-item>
-                            {/*@ts-ignore*/}
-                            <md-list-item type="button" style={{
-                                "--md-list-item-label-text-color": "#fcdbd6",
-                                "--md-list-item-label-text-font": InterFont.style.fontFamily,
-                                "borderRadius": "28px",
-                                "--md-sys-color-on-surface": "#fcdbd6",
-                                background: this.state.Sidebar.ClickableButtons.SidebarSteamButton ? "#44302c" : "transparent",
-                                pointerEvents: this.state.Sidebar.ClickableButtons.SidebarSteamButton ? "none" : "auto"
-                            }} onClick={() => {
-                                this.setState((OldState) => ({
-                                    Titlebar: {
-                                        // @ts-ignore
-                                        ...OldState.Titlebar,
-                                    },
-                                    Sidebar: {
-                                        ClickableButtons: {
-                                            // @ts-ignore
-                                            SidebarObecneButton: false,
-                                            SidebarDiscordButton: false,
-                                            SidebarSteamButton: true,
-                                            SidebarPostavyButton: false,
-                                        }
-                                    }
-                                }));
-                            }}>
-                                Steam
-                                {/*@ts-ignore*/}
-                                <svg slot="start" xmlns="http://www.w3.org/2000/svg" version="1.0" width="24px"
-                                     height="24px"
-                                     viewBox="0 0 932.000000 930.000000" preserveAspectRatio="xMidYMid meet">
-
-                                    <g transform="translate(0.000000,930.000000) scale(0.100000,-0.100000)"
-                                       fill="#fcdbd6" stroke="none">
-                                        <path
-                                            d="M4300 9294 c-833 -74 -1570 -334 -2260 -797 -461 -310 -944 -801 -1255 -1277 -431 -659 -675 -1347 -750 -2115 -7 -77 -12 -141 -12 -141 1 -1 564 -234 1250 -518 l1248 -515 77 44 c170 98 357 152 559 163 l132 7 571 830 570 829 0 93 c0 427 238 939 574 1231 287 252 585 391 941 443 113 17 385 16 490 0 400 -63 747 -239 1010 -512 225 -234 364 -474 449 -776 92 -328 75 -741 -43 -1060 -95 -256 -208 -436 -399 -634 -311 -325 -723 -511 -1182 -536 l-125 -6 -811 -579 -811 -579 -6 -122 c-36 -712 -691 -1270 -1404 -1198 -229 23 -420 91 -603 214 -88 60 -243 207 -307 291 -94 126 -173 287 -210 428 -9 37 -22 69 -28 72 -5 2 -399 164 -873 361 -475 196 -866 354 -869 351 -16 -16 152 -446 262 -671 400 -815 1014 -1484 1795 -1954 949 -572 2108 -782 3219 -582 242 44 435 95 702 187 326 112 694 291 984 479 896 580 1569 1452 1898 2460 138 423 204 785 226 1245 48 977 -222 1949 -772 2780 -381 577 -953 1115 -1542 1452 -114 65 -404 209 -528 262 -278 119 -654 230 -968 287 -294 53 -398 61 -784 64 -203 1 -390 1 -415 -1z"/>
-                                        <path
-                                            d="M6030 6986 c-324 -51 -591 -210 -783 -468 -270 -361 -304 -869 -85 -1268 143 -261 413 -477 700 -560 267 -76 543 -59 802 51 166 71 355 221 466 370 177 238 261 540 231 826 -50 469 -358 852 -806 1001 -157 53 -371 72 -525 48z m380 -307 c102 -25 261 -106 342 -173 269 -223 380 -572 293 -917 -25 -100 -106 -254 -179 -340 -108 -127 -258 -226 -421 -275 -82 -26 -104 -28 -255 -28 -161 -1 -167 0 -260 32 -262 91 -447 258 -546 494 -50 117 -64 181 -70 308 -13 250 73 476 249 658 147 151 333 240 557 266 63 7 213 -6 290 -25z"/>
-                                        <path
-                                            d="M3075 3834 c-44 -7 -106 -21 -138 -31 l-58 -18 288 -119 c397 -164 428 -181 539 -291 97 -95 154 -188 188 -306 102 -352 -58 -711 -389 -869 -141 -67 -314 -88 -467 -56 -50 11 -647 247 -691 273 -17 10 47 -104 89 -158 162 -211 391 -352 635 -390 117 -18 325 -6 430 25 341 100 594 357 688 696 83 295 20 618 -168 867 -157 208 -404 350 -666 382 -113 14 -178 13 -280 -5z"/>
-                                    </g>
-                                </svg>
-                                {/*@ts-ignore*/}
-                            </md-list-item>
-                            {/*@ts-ignore*/}
-                            <md-list-item type="button" style={{
-                                "--md-list-item-label-text-color": "#fcdbd6",
-                                "--md-list-item-label-text-font": InterFont.style.fontFamily,
-                                "borderRadius": "28px",
-                                "--md-sys-color-on-surface": "#fcdbd6",
-                                background: this.state.Sidebar.ClickableButtons.SidebarPostavyButton ? "#44302c" : "transparent",
-                                pointerEvents: this.state.Sidebar.ClickableButtons.SidebarPostavyButton ? "none" : "auto"
-                            }} onClick={() => {
-                                this.setState((OldState) => ({
-                                    Titlebar: {
-                                        // @ts-ignore
-                                        ...OldState.Titlebar,
-                                    },
-                                    Sidebar: {
-                                        ClickableButtons: {
-                                            // @ts-ignore
-                                            SidebarObecneButton: false,
-                                            SidebarDiscordButton: false,
-                                            SidebarSteamButton: false,
-                                            SidebarPostavyButton: true,
-                                        }
-                                    }
-                                }));
-                            }}>
-                                Postavy
-                                {/*@ts-ignore*/}
-                                <md-icon slot="start" filled={this.state.Sidebar.ClickableButtons.SidebarPostavyButton}
-                                         style={{height: "24px", color: "#fcdbd6"}}
-                                         className="rounded">sports_kabaddi
+                            {this.state.MujProfil.isSteamLinked ? (
+                                <div>
                                     {/*@ts-ignore*/}
-                                </md-icon>
-                                {/*@ts-ignore*/}
-                            </md-list-item>
+                                    <md-list-item type="button" style={{
+                                        "--md-list-item-label-text-color": "#fcdbd6",
+                                        "--md-list-item-label-text-font": InterFont.style.fontFamily,
+                                        "borderRadius": "28px",
+                                        "--md-sys-color-on-surface": "#fcdbd6",
+                                        background: this.state.Sidebar.ClickableButtons.SidebarSteamButton ? "#44302c" : "transparent",
+                                        pointerEvents: this.state.Sidebar.ClickableButtons.SidebarSteamButton ? "none" : "auto"
+                                    }} onClick={() => {
+                                        this.setState((OldState) => ({
+                                            Titlebar: {
+                                                // @ts-ignore
+                                                ...OldState.Titlebar,
+                                            },
+                                            Sidebar: {
+                                                ClickableButtons: {
+                                                    // @ts-ignore
+                                                    SidebarObecneButton: false,
+                                                    SidebarDiscordButton: false,
+                                                    SidebarSteamButton: true,
+                                                    SidebarPostavyButton: false,
+                                                    SidebarZadostiButton: false,
+                                                    SidebarStatistikyButton: false,
+                                                    SidebarTicketyButton: false,
+                                                }
+                                            }
+                                        }));
+                                    }}>
+                                        Steam
+                                        {/*@ts-ignore*/}
+                                        <svg slot="start" xmlns="http://www.w3.org/2000/svg" version="1.0" width="24px"
+                                             height="24px"
+                                             viewBox="0 0 932.000000 930.000000" preserveAspectRatio="xMidYMid meet">
+
+                                            <g transform="translate(0.000000,930.000000) scale(0.100000,-0.100000)"
+                                               fill="#fcdbd6" stroke="none">
+                                                <path
+                                                    d="M4300 9294 c-833 -74 -1570 -334 -2260 -797 -461 -310 -944 -801 -1255 -1277 -431 -659 -675 -1347 -750 -2115 -7 -77 -12 -141 -12 -141 1 -1 564 -234 1250 -518 l1248 -515 77 44 c170 98 357 152 559 163 l132 7 571 830 570 829 0 93 c0 427 238 939 574 1231 287 252 585 391 941 443 113 17 385 16 490 0 400 -63 747 -239 1010 -512 225 -234 364 -474 449 -776 92 -328 75 -741 -43 -1060 -95 -256 -208 -436 -399 -634 -311 -325 -723 -511 -1182 -536 l-125 -6 -811 -579 -811 -579 -6 -122 c-36 -712 -691 -1270 -1404 -1198 -229 23 -420 91 -603 214 -88 60 -243 207 -307 291 -94 126 -173 287 -210 428 -9 37 -22 69 -28 72 -5 2 -399 164 -873 361 -475 196 -866 354 -869 351 -16 -16 152 -446 262 -671 400 -815 1014 -1484 1795 -1954 949 -572 2108 -782 3219 -582 242 44 435 95 702 187 326 112 694 291 984 479 896 580 1569 1452 1898 2460 138 423 204 785 226 1245 48 977 -222 1949 -772 2780 -381 577 -953 1115 -1542 1452 -114 65 -404 209 -528 262 -278 119 -654 230 -968 287 -294 53 -398 61 -784 64 -203 1 -390 1 -415 -1z"/>
+                                                <path
+                                                    d="M6030 6986 c-324 -51 -591 -210 -783 -468 -270 -361 -304 -869 -85 -1268 143 -261 413 -477 700 -560 267 -76 543 -59 802 51 166 71 355 221 466 370 177 238 261 540 231 826 -50 469 -358 852 -806 1001 -157 53 -371 72 -525 48z m380 -307 c102 -25 261 -106 342 -173 269 -223 380 -572 293 -917 -25 -100 -106 -254 -179 -340 -108 -127 -258 -226 -421 -275 -82 -26 -104 -28 -255 -28 -161 -1 -167 0 -260 32 -262 91 -447 258 -546 494 -50 117 -64 181 -70 308 -13 250 73 476 249 658 147 151 333 240 557 266 63 7 213 -6 290 -25z"/>
+                                                <path
+                                                    d="M3075 3834 c-44 -7 -106 -21 -138 -31 l-58 -18 288 -119 c397 -164 428 -181 539 -291 97 -95 154 -188 188 -306 102 -352 -58 -711 -389 -869 -141 -67 -314 -88 -467 -56 -50 11 -647 247 -691 273 -17 10 47 -104 89 -158 162 -211 391 -352 635 -390 117 -18 325 -6 430 25 341 100 594 357 688 696 83 295 20 618 -168 867 -157 208 -404 350 -666 382 -113 14 -178 13 -280 -5z"/>
+                                            </g>
+                                        </svg>
+                                        {/*@ts-ignore*/}
+                                    </md-list-item>
+                                </div>
+                            ) : ""}
+                            {this.state.MujProfil.discord.isUserWhitelisted ? (
+                                <div>
+                                    {/*@ts-ignore*/}
+                                    <md-list-item type="button" style={{
+                                        "--md-list-item-label-text-color": "#fcdbd6",
+                                        "--md-list-item-label-text-font": InterFont.style.fontFamily,
+                                        "borderRadius": "28px",
+                                        "--md-sys-color-on-surface": "#fcdbd6",
+                                        background: this.state.Sidebar.ClickableButtons.SidebarPostavyButton ? "#44302c" : "transparent",
+                                        pointerEvents: this.state.Sidebar.ClickableButtons.SidebarPostavyButton ? "none" : "auto"
+                                    }} onClick={() => {
+                                        this.setState((OldState) => ({
+                                            Titlebar: {
+                                                // @ts-ignore
+                                                ...OldState.Titlebar,
+                                            },
+                                            Sidebar: {
+                                                ClickableButtons: {
+                                                    // @ts-ignore
+                                                    SidebarObecneButton: false,
+                                                    SidebarDiscordButton: false,
+                                                    SidebarSteamButton: false,
+                                                    SidebarPostavyButton: true,
+                                                    SidebarZadostiButton: false,
+                                                    SidebarStatistikyButton: false,
+                                                    SidebarTicketyButton: false,
+                                                }
+                                            }
+                                        }));
+                                    }}>
+                                        Postavy
+                                        {/*@ts-ignore*/}
+                                        <md-icon slot="start" filled={this.state.Sidebar.ClickableButtons.SidebarPostavyButton}
+                                                 style={{height: "24px", color: "#fcdbd6"}}
+                                                 className="rounded">sports_kabaddi
+                                            {/*@ts-ignore*/}
+                                        </md-icon>
+                                        {/*@ts-ignore*/}
+                                    </md-list-item>
+                                </div>
+                            ) : ""}
                             {/*@ts-ignore*/}
                             <md-list-item type="button" style={{
                                 "--md-list-item-label-text-color": "#fcdbd6",
                                 "--md-list-item-label-text-font": InterFont.style.fontFamily,
                                 "borderRadius": "28px",
                                 "--md-sys-color-on-surface": "#fcdbd6",
-                                background: this.state.Sidebar.ClickableButtons.SidebarPostavyButton ? "#44302c" : "transparent",
-                                pointerEvents: this.state.Sidebar.ClickableButtons.SidebarPostavyButton ? "none" : "auto"
+                                background: this.state.Sidebar.ClickableButtons.SidebarZadostiButton ? "#44302c" : "transparent",
+                                pointerEvents: this.state.Sidebar.ClickableButtons.SidebarZadostiButton ? "none" : "auto"
                             }} onClick={() => {
                                 this.setState((OldState) => ({
                                     Titlebar: {
@@ -876,7 +1056,7 @@ export default class MujProfilPage extends React.Component {
                             }}>
                                 Moje Žádosti
                                 {/*@ts-ignore*/}
-                                <md-icon slot="start" filled={this.state.Sidebar.ClickableButtons.SidebarPostavyButton}
+                                <md-icon slot="start" filled={this.state.Sidebar.ClickableButtons.SidebarZadostiButton}
                                          style={{height: "24px", color: "#fcdbd6"}}
                                          className="rounded">contact_support
                                     {/*@ts-ignore*/}
@@ -889,8 +1069,8 @@ export default class MujProfilPage extends React.Component {
                                 "--md-list-item-label-text-font": InterFont.style.fontFamily,
                                 "borderRadius": "28px",
                                 "--md-sys-color-on-surface": "#fcdbd6",
-                                background: this.state.Sidebar.ClickableButtons.SidebarPostavyButton ? "#44302c" : "transparent",
-                                pointerEvents: this.state.Sidebar.ClickableButtons.SidebarPostavyButton ? "none" : "auto"
+                                background: this.state.Sidebar.ClickableButtons.SidebarStatistikyButton ? "#44302c" : "transparent",
+                                pointerEvents: this.state.Sidebar.ClickableButtons.SidebarStatistikyButton ? "none" : "auto"
                             }} onClick={() => {
                                 this.setState((OldState) => ({
                                     Titlebar: {
@@ -913,7 +1093,7 @@ export default class MujProfilPage extends React.Component {
                             }}>
                                 Statistiky
                                 {/*@ts-ignore*/}
-                                <md-icon slot="start" filled={this.state.Sidebar.ClickableButtons.SidebarPostavyButton}
+                                <md-icon slot="start" filled={this.state.Sidebar.ClickableButtons.SidebarStatistikyButton}
                                          style={{height: "24px", color: "#fcdbd6"}}
                                          className="rounded">insert_chart
                                     {/*@ts-ignore*/}
@@ -926,8 +1106,8 @@ export default class MujProfilPage extends React.Component {
                                 "--md-list-item-label-text-font": InterFont.style.fontFamily,
                                 "borderRadius": "28px",
                                 "--md-sys-color-on-surface": "#fcdbd6",
-                                background: this.state.Sidebar.ClickableButtons.SidebarPostavyButton ? "#44302c" : "transparent",
-                                pointerEvents: this.state.Sidebar.ClickableButtons.SidebarPostavyButton ? "none" : "auto"
+                                background: this.state.Sidebar.ClickableButtons.SidebarTicketyButton ? "#44302c" : "transparent",
+                                pointerEvents: this.state.Sidebar.ClickableButtons.SidebarTicketyButton ? "none" : "auto"
                             }} onClick={() => {
                                 this.setState((OldState) => ({
                                     Titlebar: {
@@ -950,7 +1130,7 @@ export default class MujProfilPage extends React.Component {
                             }}>
                                 Moje Tickety
                                 {/*@ts-ignore*/}
-                                <md-icon slot="start" filled={this.state.Sidebar.ClickableButtons.SidebarPostavyButton}
+                                <md-icon slot="start" filled={this.state.Sidebar.ClickableButtons.SidebarTicketyButton}
                                          style={{height: "24px", color: "#fcdbd6"}}
                                          className="rounded">confirmation_number
                                     {/*@ts-ignore*/}
@@ -969,10 +1149,11 @@ export default class MujProfilPage extends React.Component {
                         top: "5px",
                         borderRadius: "16px",
                         overflowY: "auto"
-                    }}>
-                        <MujProfil/>
+                    }} ref={this.RendererRef}>
                     </div>
                 </div>
+                <div id="app-notifications"
+                     style={{position: "fixed", left: "20px", bottom: "20px", width: "450px"}}></div>
             </div>
         );
     }
